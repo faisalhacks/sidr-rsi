@@ -1,0 +1,150 @@
+{
+  "sha256": "a1d152318937bdfac7712408c9184cb706b3af93c3ec11f201d442ace2ad705b",
+  "models": {
+    "wrong_base": {
+      "repo_id": "Qwen/Qwen2.5-1.5B",
+      "revision": "8faed761d4",
+      "tie_word_embeddings": true,
+      "eos_token_id": 151643
+    },
+    "true_parent": {
+      "repo_id": "Qwen/Qwen2.5-Math-1.5B",
+      "revision": "4a83ca6e45",
+      "tie_word_embeddings": true,
+      "eos_token_id": 151643
+    },
+    "math_instruct": {
+      "repo_id": "Qwen/Qwen2.5-Math-1.5B-Instruct",
+      "revision": "aafeb0fc6f",
+      "tie_word_embeddings": true,
+      "eos_token_id": 151645
+    },
+    "r1_distill": {
+      "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+      "revision": "ad9f0ae086",
+      "tie_word_embeddings": false,
+      "eos_token_id": 151643
+    }
+  },
+  "recipes": [
+    {
+      "recipe_id": "R2-01",
+      "title": "Ceiling: Qwen2.5-Math-1.5B-Instruct (standalone)",
+      "operator": "direct",
+      "base_key": "true_parent",
+      "source_keys": [
+        "math_instruct"
+      ],
+      "params": {},
+      "sidr_status": "ceiling",
+      "sidr_predicted_rank": 1,
+      "sidr_predicted_score": 8.6,
+      "use_tok_key": "math_instruct"
+    },
+    {
+      "recipe_id": "R2-02",
+      "title": "Ceiling: DeepSeek-R1-Distill-Qwen-1.5B (standalone, tie=False native)",
+      "operator": "direct",
+      "base_key": "true_parent",
+      "source_keys": [
+        "r1_distill"
+      ],
+      "params": {
+        "native_untied": true
+      },
+      "sidr_status": "ceiling",
+      "sidr_predicted_rank": 2,
+      "sidr_predicted_score": 8.2,
+      "use_tok_key": "r1_distill"
+    },
+    {
+      "recipe_id": "R2-03",
+      "title": "True Parent Baseline: Qwen2.5-Math-1.5B",
+      "operator": "baseline",
+      "base_key": "true_parent",
+      "source_keys": [],
+      "params": {},
+      "sidr_status": "baseline",
+      "sidr_predicted_rank": 6,
+      "sidr_predicted_score": 5.0,
+      "use_tok_key": "true_parent"
+    },
+    {
+      "recipe_id": "R2-04",
+      "title": "Survivor #1: Aligned SLERP (Math-Instruct <-> R1-Distill, t=0.25)",
+      "operator": "slerp",
+      "base_key": "true_parent",
+      "source_keys": [
+        "math_instruct",
+        "r1_distill"
+      ],
+      "params": {
+        "t": 0.25,
+        "align_lm_head": true
+      },
+      "sidr_status": "survivor",
+      "sidr_predicted_rank": 3,
+      "sidr_predicted_score": 7.9,
+      "use_tok_key": "math_instruct"
+    },
+    {
+      "recipe_id": "R2-05",
+      "title": "Survivor #2: True-Parent Convex Task Arithmetic (0.7*Math + 0.3*R1)",
+      "operator": "task_arithmetic",
+      "base_key": "true_parent",
+      "source_keys": [
+        "math_instruct",
+        "r1_distill"
+      ],
+      "params": {
+        "scales": [
+          0.7,
+          0.3
+        ],
+        "align_lm_head": true
+      },
+      "sidr_status": "survivor",
+      "sidr_predicted_rank": 4,
+      "sidr_predicted_score": 7.7,
+      "use_tok_key": "math_instruct"
+    },
+    {
+      "recipe_id": "R2-06",
+      "title": "Survivor #3: True-Parent Gentle TIES (d=0.5, s=0.35)",
+      "operator": "ties",
+      "base_key": "true_parent",
+      "source_keys": [
+        "math_instruct",
+        "r1_distill"
+      ],
+      "params": {
+        "density": 0.5,
+        "scale": 0.35,
+        "align_lm_head": true
+      },
+      "sidr_status": "survivor",
+      "sidr_predicted_rank": 5,
+      "sidr_predicted_score": 7.3,
+      "use_tok_key": "math_instruct"
+    },
+    {
+      "recipe_id": "R2-D1",
+      "title": "[PRUNED CONTROL] Wrong-Parent TIES (Qwen2.5-1.5B, d=0.5, s=0.6, unaligned)",
+      "operator": "ties",
+      "base_key": "wrong_base",
+      "source_keys": [
+        "math_instruct",
+        "r1_distill"
+      ],
+      "params": {
+        "density": 0.5,
+        "scale": 0.6,
+        "align_lm_head": false
+      },
+      "sidr_status": "pruned_dead_end",
+      "sidr_predicted_rank": 7,
+      "sidr_predicted_score": 1.5,
+      "use_tok_key": "math_instruct"
+    }
+  ]
+}

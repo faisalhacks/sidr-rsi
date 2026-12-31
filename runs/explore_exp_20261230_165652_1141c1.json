@@ -1,0 +1,1345 @@
+{
+  "run_id": "exp_20261230_165652_1141c1",
+  "run_type": "explore",
+  "timestamp": "2026-12-30T16:56:52Z",
+  "goal": "Best Text-to-SQL model with <=3B params on BIRD/Spider",
+  "constraints": {
+    "max_params_b": 3.0,
+    "max_vram_gb": 24.0,
+    "prefer_verifiable_reward": true,
+    "selector": "hybrid",
+    "seed": 42
+  },
+  "provider": "gemini",
+  "model_used": "gemini-2.5-flash",
+  "max_depth": 2,
+  "branch_factor": 3,
+  "seed_top": 2,
+  "trees": [
+    {
+      "tree_id": "T-0",
+      "parent_tree_id": null,
+      "parent_node_id": null,
+      "root_node_id": "N-000",
+      "depth_level": 0,
+      "seed_title": "ROOT: Best Text-to-SQL model with <=3B params on BIRD/Spider",
+      "seed_consensus_v": null,
+      "child_node_ids": [
+        "N-001",
+        "N-002",
+        "N-003"
+      ],
+      "survivor_count": 3,
+      "pruned_count": 0,
+      "best_consensus_v": 8.0042,
+      "selection_meta": {
+        "method": "hybrid",
+        "seed": 42,
+        "selected_ids": [
+          "N-002",
+          "N-001"
+        ],
+        "crossover_pairs": [
+          {
+            "parent_a": "N-002",
+            "parent_b": "N-001",
+            "tag_a": "verifiable_rl",
+            "tag_b": "data_curation",
+            "hybrid_tag": "verifiable_rl \u00d7 data_curation",
+            "complementarity": 0.9099,
+            "pair_score": 0.8743,
+            "suggested_mutation": "ablate_component",
+            "proposal": "Synthesize verifiable_rl (N-002) with data_curation (N-001)",
+            "active": true
+          }
+        ]
+      }
+    },
+    {
+      "tree_id": "T-1",
+      "parent_tree_id": "T-0",
+      "parent_node_id": "N-002",
+      "root_node_id": "N-002",
+      "depth_level": 1,
+      "seed_title": "Execution-Verified GRPO with Deterministic Equivalence Reward",
+      "seed_consensus_v": 8.0042,
+      "child_node_ids": [
+        "N-004",
+        "N-005",
+        "N-006"
+      ],
+      "survivor_count": 3,
+      "pruned_count": 0,
+      "best_consensus_v": 7.7642
+    },
+    {
+      "tree_id": "T-2",
+      "parent_tree_id": "T-0",
+      "parent_node_id": "N-001",
+      "root_node_id": "N-001",
+      "depth_level": 1,
+      "seed_title": "Schema-Retrieval Grounded SQL with Value-Aware Linking",
+      "seed_consensus_v": 8.0042,
+      "child_node_ids": [
+        "N-007",
+        "N-008",
+        "N-009"
+      ],
+      "survivor_count": 3,
+      "pruned_count": 0,
+      "best_consensus_v": 8.283
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "N-000",
+      "tree_id": "T-0",
+      "parent_node_id": null,
+      "depth_level": 0,
+      "title": "ROOT: Best Text-to-SQL model with <=3B params on BIRD/Spider",
+      "base_model": "open-source-pool",
+      "mechanism": "Recursive hypothesis-tree search bounded by parameter/VRAM constraints and dead-end memory.",
+      "params_b": 3.0,
+      "mutation_type": "root",
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "kill_criterion": "Stop branch if Tier-1 feasibility fails or 5-role council kills/scores below threshold.",
+      "expected_gain": "",
+      "verification_plan": "",
+      "status": "root",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 6.9,
+        "vram_int4_gb": 1.98,
+        "train_lora_vram_gb": 12.1,
+        "est_tokens_per_sec_24g": 31.7,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false
+      },
+      "votes": [],
+      "mean_score": 0.0,
+      "stdev_score": 0.0,
+      "consensus_v": 0.0,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": null
+    },
+    {
+      "node_id": "N-001",
+      "tree_id": "T-0",
+      "parent_node_id": "N-000",
+      "depth_level": 0,
+      "title": "Schema-Retrieval Grounded SQL with Value-Aware Linking",
+      "base_model": "Qwen2.5-Coder-3B-Instruct",
+      "mechanism": "Two-stage: (1) Bi-encoder retrieves top-k tables/columns with 3-row value samples using schema+question embeddings; (2) Generator consumes only retrieved schema + values + question. Trained on BIRD train + Spider with synthetic value perturbations.",
+      "params_b": 3.0,
+      "mutation_type": "data_curation",
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "kill_criterion": "Execution accuracy < 55% on BIRD dev after 1 epoch",
+      "expected_gain": "+12-18% exec acc vs raw DDL baseline by eliminating context pollution and hallucinated joins",
+      "verification_plan": "Ablate: (a) no value samples, (b) top-1 vs top-5 retrieval, (c) gold schema oracle. Measure retrieval recall@k and exec acc on BIRD dev.",
+      "status": "seeded_child",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 6.9,
+        "vram_int4_gb": 1.98,
+        "train_lora_vram_gb": 12.1,
+        "est_tokens_per_sec_24g": 31.7,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false,
+        "selection": {
+          "consensus_v": 8.0042,
+          "rubric": {
+            "validity": 8.1421,
+            "verifiability": 7.4863,
+            "efficiency": 7.0,
+            "novelty": 7.25
+          },
+          "mechanism_tag": "data_curation",
+          "anti_patterns": [],
+          "fuzzy": {
+            "score": 8.5147,
+            "decision": "strong_promote",
+            "fatal_strength": 0.0,
+            "fatal_veto": false,
+            "fired_rules": [
+              {
+                "rule": "R3_strong_promote",
+                "description": "IF validity IS high AND verifiability IS high AND efficiency IS (med OR high) THEN promotion IS strong",
+                "consequent": "strong",
+                "strength": 0.6667
+              },
+              {
+                "rule": "R4_strong_novel_frontier",
+                "description": "IF validity IS high AND verifiability IS (med OR high) AND efficiency IS high AND novelty IS high THEN promotion IS strong",
+                "consequent": "strong",
+                "strength": 0.6667
+              },
+              {
+                "rule": "R6_explore_solid_verifiable",
+                "description": "IF validity IS high AND verifiability IS med AND efficiency IS (med OR high) THEN promotion IS explore",
+                "consequent": "explore",
+                "strength": 0.2455
+              }
+            ],
+            "memberships": {
+              "validity": {
+                "low": 0.0,
+                "med": 0.0,
+                "high": 1.0
+              },
+              "verifiability": {
+                "low": 0.0,
+                "med": 0.2455,
+                "high": 0.8982
+              },
+              "efficiency": {
+                "low": 0.0,
+                "med": 0.44,
+                "high": 0.6667
+              },
+              "novelty": {
+                "low": 0.0,
+                "med": 0.34,
+                "high": 0.7857
+              }
+            }
+          },
+          "game": {
+            "score": 6.3077,
+            "diversity_adjusted": 6.2086,
+            "copeland": 0.5,
+            "elo": 1498.03,
+            "max_regret": 1.9117,
+            "robust_payoff": {
+              "payoff": 8.1119,
+              "median": 8.1,
+              "trimmed_mean": 8.1,
+              "role_weighted": 8.1475,
+              "mean": 8.12,
+              "stdev": 0.2315,
+              "veto_penalty": 0.0,
+              "sycophancy_gap": 0.4
+            }
+          },
+          "pareto_rank": 0,
+          "crowding_dist": 999.0,
+          "final_score": 7.6474,
+          "pruned": false,
+          "reason": "Selected survivor under 'hybrid' (score=7.65)"
+        }
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 8.2,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Two-stage retrieval effectively manages context window constraints for 3B models, significantly improving schema-linking precision over naive DDL dumping.",
+          "key_risk": "Retrieval bottleneck",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 7.8,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "While retrieval-augmented SQL is established, the integration of value-aware samples specifically for 3B parameter constraints is a robust, non-trivial optimization.",
+          "key_risk": "Incremental improvement",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.5,
+          "confidence": 0.95,
+          "kill_flag": false,
+          "rationale": "Architecture is highly efficient; avoids memory-intensive full-schema context, ensuring low latency and high feasibility for 3B parameter deployment.",
+          "key_risk": "None",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 8.0,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Execution-based verification is the gold standard. The ablation plan correctly isolates the impact of value-aware samples versus retrieval recall.",
+          "key_risk": "Retrieval bias",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 8.1,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Strong, verifiable approach. By grounding the generator in retrieved schema/values, it avoids the common pitfalls of context pollution in small models.",
+          "key_risk": "Generalization to dirty data",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 8.12,
+      "stdev_score": 0.2315,
+      "consensus_v": 8.0042,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": "T-2"
+    },
+    {
+      "node_id": "N-002",
+      "tree_id": "T-0",
+      "parent_node_id": "N-000",
+      "depth_level": 0,
+      "title": "Execution-Verified GRPO with Deterministic Equivalence Reward",
+      "base_model": "DeepSeek-Coder-1.3B-Base",
+      "mechanism": "GRPO on BIRD train: reward = 1 iff generated SQL executes to identical result set as gold (row-order invariant, NULL semantics normalized). Reject syntax-only or partial-match rewards. 4 rollouts/step, KL penalty 0.04, 2k steps. Uses vLLM for batched execution in reward loop.",
+      "params_b": 1.3,
+      "mutation_type": "verifiable_rl",
+      "vram_fp16_gb": 2.99,
+      "vram_int4_gb": 0.86,
+      "kill_criterion": "Reward variance > 0.8 or exec acc plateau < 50% at step 1k",
+      "expected_gain": "+8-15% exec acc vs SFT-only by directly optimizing execution correctness without reward hacking",
+      "verification_plan": "Compare vs SFT baseline and vs syntax-only RL. Track reward distribution, KL divergence, and exec acc on BIRD dev every 200 steps. Verify no trivial-query collapse.",
+      "status": "seeded_child",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 2.99,
+        "vram_int4_gb": 0.86,
+        "train_lora_vram_gb": 7.51,
+        "est_tokens_per_sec_24g": 73.1,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false,
+        "selection": {
+          "consensus_v": 8.0042,
+          "rubric": {
+            "validity": 8.1421,
+            "verifiability": 6.3083,
+            "efficiency": 8.9117,
+            "novelty": 7.6
+          },
+          "mechanism_tag": "verifiable_rl",
+          "anti_patterns": [],
+          "fuzzy": {
+            "score": 8.2219,
+            "decision": "strong_promote",
+            "fatal_strength": 0.0,
+            "fatal_veto": false,
+            "fired_rules": [
+              {
+                "rule": "R4_strong_novel_frontier",
+                "description": "IF validity IS high AND verifiability IS (med OR high) AND efficiency IS high AND novelty IS high THEN promotion IS strong",
+                "consequent": "strong",
+                "strength": 0.7167
+              },
+              {
+                "rule": "R6_explore_solid_verifiable",
+                "description": "IF validity IS high AND verifiability IS med AND efficiency IS (med OR high) THEN promotion IS explore",
+                "consequent": "explore",
+                "strength": 0.7167
+              },
+              {
+                "rule": "R3_strong_promote",
+                "description": "IF validity IS high AND verifiability IS high AND efficiency IS (med OR high) THEN promotion IS strong",
+                "consequent": "strong",
+                "strength": 0.3373
+              }
+            ],
+            "memberships": {
+              "validity": {
+                "low": 0.0,
+                "med": 0.0,
+                "high": 1.0
+              },
+              "verifiability": {
+                "low": 0.0,
+                "med": 0.7167,
+                "high": 0.3373
+              },
+              "efficiency": {
+                "low": 0.0,
+                "med": 0.0,
+                "high": 1.0
+              },
+              "novelty": {
+                "low": 0.0,
+                "med": 0.2,
+                "high": 0.9524
+              }
+            }
+          },
+          "game": {
+            "score": 8.9761,
+            "diversity_adjusted": 8.9761,
+            "copeland": 1.0,
+            "elo": 1504.65,
+            "max_regret": 1.5903,
+            "robust_payoff": {
+              "payoff": 8.1119,
+              "median": 8.1,
+              "trimmed_mean": 8.1,
+              "role_weighted": 8.1475,
+              "mean": 8.12,
+              "stdev": 0.2315,
+              "veto_penalty": 0.0,
+              "sycophancy_gap": 0.4
+            }
+          },
+          "pareto_rank": 0,
+          "crowding_dist": 999.0,
+          "final_score": 8.5131,
+          "pruned": false,
+          "reason": "Selected survivor under 'hybrid' (score=8.51)"
+        }
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 8.2,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Leveraging DeepSeek-Coder with execution-based GRPO is a high-leverage approach. Directly optimizing for result-set equivalence is the gold standard for Text-to-SQL reliability.",
+          "key_risk": "Model capacity bottleneck",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 7.8,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "Avoids the common trap of syntax-only rewards. Using deterministic execution as the sole reward signal is a robust, proven path for SQL agents.",
+          "key_risk": "Overfitting to BIRD schema distribution",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.5,
+          "confidence": 0.95,
+          "kill_flag": false,
+          "rationale": "Feasible architecture. Using vLLM for batched execution is efficient. No structural impossibilities; memory footprint is well within standard consumer GPU limits.",
+          "key_risk": "vLLM execution latency",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 8.0,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Strict execution-equivalence reward eliminates reward hacking. The methodology is sound, verifiable, and avoids the pitfalls of heuristic-based partial rewards.",
+          "key_risk": "Reward sparsity",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 8.1,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "A clean, verifiable approach. By rejecting syntax-only rewards, it avoids the most common failure mode in current SQL-RL research. Proceed with verification.",
+          "key_risk": "Training instability",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 8.12,
+      "stdev_score": 0.2315,
+      "consensus_v": 8.0042,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": "T-1"
+    },
+    {
+      "node_id": "N-003",
+      "tree_id": "T-0",
+      "parent_node_id": "N-000",
+      "depth_level": 0,
+      "title": "Distilled SQL-IR Skeleton Parser from 7B Teacher",
+      "base_model": "StableCode-3B",
+      "mechanism": "Teacher (CodeLlama-7B-Instruct) generates SQL + intermediate SQL-IR skeleton (SELECT-FROM-WHERE-GROUP-ORDER slots with table/col placeholders) for 200k synthetic BIRD-style questions (via schema-aware template expansion + value sampling). Student learns skeleton prediction + slot filling jointly with masked span loss.",
+      "params_b": 3.0,
+      "mutation_type": "teacher_distillation",
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "kill_criterion": "Skeleton F1 < 0.75 or slot-fill acc < 70% on held-out synthetic val",
+      "expected_gain": "+10-20% exec acc on BIRD by decoupling structure reasoning from value grounding; better OOD generalization to unseen schemas",
+      "verification_plan": "Evaluate: (a) skeleton F1, (b) slot-fill acc, (c) end-to-end exec acc on BIRD dev. Ablate: no skeleton loss, teacher size (3B vs 7B), synthetic data volume. Test Spider zero-shot transfer.",
+      "status": "council_passed",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 6.9,
+        "vram_int4_gb": 1.98,
+        "train_lora_vram_gb": 12.1,
+        "est_tokens_per_sec_24g": 31.7,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false,
+        "selection": {
+          "consensus_v": 7.5036,
+          "rubric": {
+            "validity": 7.6518,
+            "verifiability": 7.8986,
+            "efficiency": 7.22,
+            "novelty": 7.51
+          },
+          "mechanism_tag": "distillation",
+          "anti_patterns": [],
+          "fuzzy": {
+            "score": 8.4231,
+            "decision": "strong_promote",
+            "fatal_strength": 0.0,
+            "fatal_veto": false,
+            "fired_rules": [
+              {
+                "rule": "R3_strong_promote",
+                "description": "IF validity IS high AND verifiability IS high AND efficiency IS (med OR high) THEN promotion IS strong",
+                "consequent": "strong",
+                "strength": 0.7714
+              },
+              {
+                "rule": "R4_strong_novel_frontier",
+                "description": "IF validity IS high AND verifiability IS (med OR high) AND efficiency IS high AND novelty IS high THEN promotion IS strong",
+                "consequent": "strong",
+                "strength": 0.7714
+              },
+              {
+                "rule": "R5_explore_high_upside",
+                "description": "IF validity IS med AND efficiency IS high AND novelty IS high THEN promotion IS explore",
+                "consequent": "explore",
+                "strength": 0.1793
+              },
+              {
+                "rule": "R7_explore_novel_verifiable",
+                "description": "IF validity IS med AND verifiability IS high AND novelty IS (med OR high) THEN promotion IS explore",
+                "consequent": "explore",
+                "strength": 0.1793
+              },
+              {
+                "rule": "R6_explore_solid_verifiable",
+                "description": "IF validity IS high AND verifiability IS med AND efficiency IS (med OR high) THEN promotion IS explore",
+                "consequent": "explore",
+                "strength": 0.0806
+              },
+              {
+                "rule": "R8_borderline_balanced",
+                "description": "IF validity IS med AND verifiability IS med AND efficiency IS med THEN promotion IS borderline",
+                "consequent": "borderline",
+                "strength": 0.0806
+              }
+            ],
+            "memberships": {
+              "validity": {
+                "low": 0.0,
+                "med": 0.1793,
+                "high": 0.977
+              },
+              "verifiability": {
+                "low": 0.0,
+                "med": 0.0806,
+                "high": 1.0
+              },
+              "efficiency": {
+                "low": 0.0,
+                "med": 0.352,
+                "high": 0.7714
+              },
+              "novelty": {
+                "low": 0.0,
+                "med": 0.236,
+                "high": 0.9095
+              }
+            }
+          },
+          "game": {
+            "score": 4.8059,
+            "diversity_adjusted": 4.7086,
+            "copeland": 0.0,
+            "elo": 1497.32,
+            "max_regret": 1.6917,
+            "robust_payoff": {
+              "payoff": 7.6814,
+              "median": 7.7,
+              "trimmed_mean": 7.6667,
+              "role_weighted": 7.6722,
+              "mean": 7.64,
+              "stdev": 0.2728,
+              "veto_penalty": 0.0,
+              "sycophancy_gap": 0.3
+            }
+          },
+          "pareto_rank": 1,
+          "crowding_dist": 999.0,
+          "final_score": 6.9388,
+          "pruned": true,
+          "reason": "Not selected in top-2 under 'hybrid' (score=6.94)"
+        }
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 7.8,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Decoupling structural reasoning from value grounding is a proven architectural pattern for small-parameter models to handle complex schema constraints effectively.",
+          "key_risk": "Skeleton-to-SQL mapping drift.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 7.2,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "The approach avoids raw DDL dumping, opting for structured IR. It aligns with successful distillation patterns seen in recent SQL-specialized research.",
+          "key_risk": "Over-reliance on synthetic template diversity.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.0,
+          "confidence": 0.95,
+          "kill_flag": false,
+          "rationale": "StableCode-3B is highly efficient. The joint loss approach is computationally stable and fits well within standard VRAM constraints for training.",
+          "key_risk": "None.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 7.5,
+          "confidence": 0.8,
+          "kill_flag": false,
+          "rationale": "The verification plan is rigorous, focusing on execution accuracy rather than just syntax, effectively mitigating reward hacking risks.",
+          "key_risk": "Synthetic data quality bias.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 7.7,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "A well-structured distillation strategy. The focus on skeleton-based IR provides a clear path to improving performance on complex BIRD queries.",
+          "key_risk": "Generalization gap between synthetic and BIRD schemas.",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 7.64,
+      "stdev_score": 0.2728,
+      "consensus_v": 7.5036,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": null
+    },
+    {
+      "node_id": "N-004",
+      "tree_id": "T-1",
+      "parent_node_id": "N-002",
+      "depth_level": 1,
+      "title": "Skeleton-Constrained GRPO with AST-Masked Action Space",
+      "base_model": "Qwen2.5-Coder-1.5B-Instruct",
+      "mechanism": "Apply structural decoding constraints via an abstract syntax tree (AST) grammar mask directly inside the GRPO rollout loop, restricting token generation to valid SQL grammar branches (e.g., forcing valid JOIN clauses and preventing orphan table references) to eliminate syntax-error penalty waste.",
+      "params_b": 1.5,
+      "mutation_type": "structured_schema_representations",
+      "vram_fp16_gb": 3.45,
+      "vram_int4_gb": 0.99,
+      "kill_criterion": "Rollout entropy collapses below 0.1 within 500 steps, or invalid-syntax generation rate exceeds 5% despite masking.",
+      "expected_gain": "+3.5% Execution Accuracy on BIRD dev by removing grammar-invalid rollout waste and stabilizing credit assignment on complex multi-join SQL queries.",
+      "verification_plan": "Run 1k GRPO steps on BIRD train using vLLM grammar-constrained sampling. Evaluate on Spider and BIRD dev sets measuring valid execution rate and pass@1.",
+      "status": "council_passed",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 3.45,
+        "vram_int4_gb": 0.99,
+        "train_lora_vram_gb": 8.05,
+        "est_tokens_per_sec_24g": 63.3,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 7.8,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "AST-constrained decoding within GRPO targets rollout waste effectively, leveraging Qwen2.5-Coder's robust base for structured generation.",
+          "key_risk": "Grammar masking overhead during massive parallel rollout.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 7.5,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "Combines structured output decoding with reinforcement learning cleanly, avoiding dead-end syntax-only rewards.",
+          "key_risk": "Incremental over grammar-constrained decoding literature.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.0,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Feasible on 1.5B model. Execution checks happen safely via SQLite runtime in rollout loop.",
+          "key_risk": "vLLM grammar masking kernel latency scaling.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 7.8,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Uses execution accuracy combined with strict structural masking, avoiding syntax-only reward flaws.",
+          "key_risk": "Reward hacking via trivial queries that satisfy AST.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 7.8,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Sound integration of execution feedback and grammar masks. Passes all safety checks with a solid Pareto projection.",
+          "key_risk": "Entropy collapse under rigid structural constraints.",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 7.78,
+      "stdev_score": 0.16,
+      "consensus_v": 7.7,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": null
+    },
+    {
+      "node_id": "N-005",
+      "tree_id": "T-1",
+      "parent_node_id": "N-002",
+      "depth_level": 1,
+      "title": "Schema-Item Pruning via Contrastive Value-Match Cross-Encoders",
+      "base_model": "Qwen2.5-Coder-3B",
+      "mechanism": "Perform pre-generation schema filtering using a lightweight 3B cross-encoder trained to match column values in the natural language question against cell samples in the database, feeding only top-k retrieved tables/columns into the SQL generator prompt.",
+      "params_b": 3.0,
+      "mutation_type": "data_curation",
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "kill_criterion": "Schema recall@all drops below 98% on BIRD train validation splits, or end-to-end latency increases by >20ms per query.",
+      "expected_gain": "+4.2% Execution Accuracy on BIRD dev by mitigating context pollution and join hallucinations on large enterprise databases.",
+      "verification_plan": "Benchmark filtered schema inputs against the raw baseline using Qwen2.5-Coder-3B zero-shot inference, measuring execution accuracy and context length reduction.",
+      "status": "council_passed",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 6.9,
+        "vram_int4_gb": 1.98,
+        "train_lora_vram_gb": 12.1,
+        "est_tokens_per_sec_24g": 31.7,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 7.8,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Leverages Qwen2.5-Coder-3B base effectively with targeted schema pruning, directly shifting the Pareto frontier on large enterprise databases.",
+          "key_risk": "Cross-encoder overhead matching text against cell values at inference time.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 7.5,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "Avoids raw DDL dumps and targets the exact failure mode of context pollution. Solid structural choice without reinventing wheel.",
+          "key_risk": "Incremental over standard cross-encoder schema-linking pipelines.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.0,
+          "confidence": 0.95,
+          "kill_flag": false,
+          "rationale": "Feasible 3B parameter footprint. No cross-tokenizer averaging, token counts reduced significantly via pruning, fully compliant system profile.",
+          "key_risk": "Cell sample indexing overhead for large databases.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 8.2,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Uses deterministic execution validation and clear metrics. Avoids syntax-only reward hacking; tightly bounded verification plan.",
+          "key_risk": "Pruning recall failing on complex multi-table foreign key joins.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 7.9,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Well-scoped Text-to-SQL approach with clear verification criteria, strong base model, and strict avoidance of known dead-end controls.",
+          "key_risk": "Latency overhead exceeding the 20ms threshold.",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 7.88,
+      "stdev_score": 0.2315,
+      "consensus_v": 7.7642,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": null
+    },
+    {
+      "node_id": "N-006",
+      "tree_id": "T-1",
+      "parent_node_id": "N-002",
+      "depth_level": 1,
+      "title": "Execution-Guided Stepwise PRM via Process Reward Models for SQL",
+      "base_model": "Qwen2.5-Coder-1.5B-Instruct",
+      "mechanism": "Train a dense Process Reward Model (PRM) on intermediate sub-query steps (SELECT, FROM, WHERE, GROUP BY blocks) using execution feedback of intermediate execution states, and apply Best-of-N search over intermediate SQL tree nodes rather than terminal-only rewards.",
+      "params_b": 1.5,
+      "mutation_type": "verifiable_rl_grpo",
+      "vram_fp16_gb": 3.45,
+      "vram_int4_gb": 0.99,
+      "kill_criterion": "PRM training loss diverges or intermediate step correlation with final execution accuracy is below 0.55 Spearman rank.",
+      "expected_gain": "+5.0% Execution Accuracy on BIRD dev by solving outcome-only credit assignment failure modes on long multi-step nested SQL queries.",
+      "verification_plan": "Generate 8 intermediate completion steps per training query, label with intermediate execution success, train a 1.5B PRM discriminator, and evaluate Best-of-8 search on BIRD dev.",
+      "status": "council_passed",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 3.45,
+        "vram_int4_gb": 0.99,
+        "train_lora_vram_gb": 8.05,
+        "est_tokens_per_sec_24g": 63.3,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 7.5,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Leverages code-specialized base model with stepwise PRM tree search, effectively addressing credit-assignment bottlenecks in small-scale models.",
+          "key_risk": "Intermediate execution state extraction overhead.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 7.0,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "Applies established PRM stepwise concepts to text-to-SQL search, though novel for intermediate database execution states at 1.5B scale.",
+          "key_risk": "Incremental extension of math PRMs to SQL.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.0,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Feasible memory footprint on Qwen2.5-Coder-1.5B; requires careful secure database containerization for intermediate state execution.",
+          "key_risk": "Database sandbox isolation overhead during intermediate search.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 7.5,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Grounded in strict deterministic execution equivalence rather than syntactic proxy heuristics, avoiding standard reward hacking traps.",
+          "key_risk": "Spurious intermediate execution rewards for incomplete syntax blocks.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 7.5,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Solid verifiable execution-guided approach for sub-3B parameters bypassing known dead ends via rigorous intermediate PRM search.",
+          "key_risk": "Tree search latency and correlation validation failure.",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 7.5,
+      "stdev_score": 0.3162,
+      "consensus_v": 7.3419,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": null
+    },
+    {
+      "node_id": "N-007",
+      "tree_id": "T-2",
+      "parent_node_id": "N-001",
+      "depth_level": 1,
+      "title": "Compiled Abstract SQL AST Translation via Teacher Distillation",
+      "base_model": "Qwen2.5-Coder-1.5B-Instruct",
+      "mechanism": "Decoupled intermediate representation: distill a 7B teacher into a 1.5B student to output a canonical Abstract Syntax Tree (AST) intermediate language instead of raw SQL, resolving dialect quirks and join mismatch issues before final execution mapping.",
+      "params_b": 1.5,
+      "mutation_type": "teacher distillation",
+      "vram_fp16_gb": 3.45,
+      "vram_int4_gb": 0.99,
+      "kill_criterion": "AST-to-SQL post-processing translation error rate exceeds 5% or execution accuracy drops below baseline direct SQL generation.",
+      "expected_gain": "+3.2% execution accuracy on BIRD dev by removing syntax-level distraction during generation.",
+      "verification_plan": "Evaluate generated AST parsing success rate and final SQL execution accuracy against BIRD/Spider ground truth dev sets using Dockerized SQLite/MySQL environments.",
+      "status": "council_passed",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 3.45,
+        "vram_int4_gb": 0.99,
+        "train_lora_vram_gb": 8.05,
+        "est_tokens_per_sec_24g": 63.3,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 7.8,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Decoupling AST generation leverages Qwen2.5-Coder priors effectively, shifting Pareto frontier for small parameter scale.",
+          "key_risk": "AST schema mismatch with diverse SQL dialects in BIRD.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 7.2,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "Intermediate semantic languages are well-known, but teacher distillation to 1.5B AST parser is a sound specialization step.",
+          "key_risk": "Reinventing intermediate semantic representations without full execution feedback.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.0,
+          "confidence": 0.95,
+          "kill_flag": false,
+          "rationale": "1.5B model fits easily in memory; deterministic AST-to-SQL mapping avoids costly runtime token generation overhead.",
+          "key_risk": "Post-processing translation latency overhead.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 7.5,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Uses verifiable Dockerized execution environments against ground truth, avoiding syntax-only reward hacking traps.",
+          "key_risk": "Reward hacking via invalid AST nodes passing structural checks.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 7.6,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Solid verifiable methodology with low parameter count, strict execution verification, and clear kill criteria.",
+          "key_risk": "Fragile translation layer for complex nested BIRD queries.",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 7.62,
+      "stdev_score": 0.2713,
+      "consensus_v": 7.4844,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": null
+    },
+    {
+      "node_id": "N-008",
+      "tree_id": "T-2",
+      "parent_node_id": "N-001",
+      "depth_level": 1,
+      "title": "Schema-Constrained Grammar-Masked Decoding with Schedulable Join Paths",
+      "base_model": "Qwen2.5-Coder-3B",
+      "mechanism": "Structured schema/representations: enforce dynamic output grammar masking derived from retrieved foreign-key graph paths, entirely invalidating hallucinated column references and orphan table joins at inference time.",
+      "params_b": 3.0,
+      "mutation_type": "structured schema/representations",
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "kill_criterion": "Inference latency overhead exceeds 40% per query or grammar enforcement fails on complex nested CTE structures.",
+      "expected_gain": "+4.5% execution accuracy on multi-table BIRD queries due to 0% schema hallucination rate.",
+      "verification_plan": "Measure invalid schema reference rates and execution accuracy on the BIRD development split using vLLM grammar-constrained logits processors.",
+      "status": "council_passed",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 6.9,
+        "vram_int4_gb": 1.98,
+        "train_lora_vram_gb": 12.1,
+        "est_tokens_per_sec_24g": 31.7,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 8.5,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Dynamic output grammar masking directly prevents schema hallucination at inference time, achieving strong architectural leverage for 3B models.",
+          "key_risk": "Grammar compilation overhead on massive database schemas.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 8.0,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "Shifts away from raw prompt engineering and unguided generation toward deterministic syntax-and-schema alignment using Qwen2.5-Coder-3B.",
+          "key_risk": "Overlaps with existing constrained decoding libraries.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.5,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Fully feasible within 3B footprint; respects system memory limits and avoids cross-tokenizer weight averaging or unlinked DDL dumps.",
+          "key_risk": "vLLM logits processor token-masking latency scaling.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 8.5,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Avoids reward hacking by enforcing strict deterministic grammar constraints linked to actual database foreign keys rather than weak syntax rewards.",
+          "key_risk": "False negatives from strict grammar rules on unexpected valid SQL constructs.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 8.4,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Solid verifiable mechanism combining Qwen2.5-Coder-3B with schema-constrained decoding. Clear kill criteria and strong expected Pareto gains.",
+          "key_risk": "Latency overhead exceeding 40% on nested CTEs.",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 8.38,
+      "stdev_score": 0.1939,
+      "consensus_v": 8.283,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": null
+    },
+    {
+      "node_id": "N-009",
+      "tree_id": "T-2",
+      "parent_node_id": "N-001",
+      "depth_level": 1,
+      "title": "Verifiable Execution-Step GRPO with Database State Verification",
+      "base_model": "Qwen2.5-Coder-3B-Instruct",
+      "mechanism": "Verifiable RL/GRPO: apply Group Relative Policy Optimization with a sparse binary reward based strictly on deterministic SQLite execution result equivalence against masked database states, avoiding heuristic reward hacking.",
+      "params_b": 3.0,
+      "mutation_type": "verifiable RL/GRPO",
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "kill_criterion": "Policy collapses into repetitive valid-syntax loops or reward plateau occurs within 100 training steps without execution gain.",
+      "expected_gain": "+5.0% execution accuracy on complex BIRD queries involving arithmetic operations and aggregations.",
+      "verification_plan": "Run GRPO on BIRD training set with Dockerized execution verification, measuring pass@1 execution accuracy on the independent BIRD dev set across checkpoints.",
+      "status": "council_passed",
+      "tier1_sim": {
+        "passed": true,
+        "param_budget_ok": true,
+        "vram_int4_ok": true,
+        "fp16_fits_24gb": true,
+        "kill_criterion_ok": true,
+        "vram_fp16_gb": 6.9,
+        "vram_int4_gb": 1.98,
+        "train_lora_vram_gb": 12.1,
+        "est_tokens_per_sec_24g": 31.7,
+        "anti_patterns": [],
+        "flags": [],
+        "hard_fail": false
+      },
+      "votes": [
+        {
+          "role": "Architect",
+          "score": 8.0,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Leverages Qwen2.5-Coder-3B with verifiable binary execution rewards via GRPO, perfectly targeting the Pareto frontier for sub-3B Text-to-SQL.",
+          "key_risk": "Execution overhead during RL rollout scaling.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Prior-Art Critic",
+          "score": 7.5,
+          "confidence": 0.85,
+          "kill_flag": false,
+          "rationale": "Avoids naive syntax-only hacking by using execution equivalence, directly addressing known dead ends in SQL reinforcement learning.",
+          "key_risk": "Over-reliance on SQLite dialect specifics.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Systems Auditor",
+          "score": 8.5,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Feasible compute footprint using a 3B model with standard GRPO and containerized execution verification. No hard vetoes triggered.",
+          "key_risk": "Docker container concurrency bottlenecks during training.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Methodologist Rev2",
+          "score": 8.2,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Sparse binary reward based on deterministic result-set equivalence successfully bypasses heuristic reward hacking and unverified self-play.",
+          "key_risk": "False-positive execution matches from uncleaned gold labels.",
+          "evidence_basis": ""
+        },
+        {
+          "role": "Chair",
+          "score": 8.1,
+          "confidence": 0.9,
+          "kill_flag": false,
+          "rationale": "Well-conceived verifiable execution GRPO on a strong coder base. Strongly avoids identified dead ends and meets Pareto breakthrough criteria.",
+          "key_risk": "Policy collapse or plateau within early training steps.",
+          "evidence_basis": ""
+        }
+      ],
+      "mean_score": 8.06,
+      "stdev_score": 0.3262,
+      "consensus_v": 7.8969,
+      "kill_votes": 0,
+      "killed": false,
+      "kill_reason": "",
+      "spawned_tree_id": null
+    }
+  ],
+  "dead_ends": [
+    {
+      "dead_end_id": "SEED-SF-01",
+      "node_id": null,
+      "tree_id": "SEEDED",
+      "title": "[CONTROL] Raw Unfiltered DDL Dump + Zero Schema Linking",
+      "mechanism": "Feeds 50+ raw CREATE TABLE definitions directly into a generic 7B chat model with no foreign-key formatting, sample cell values, schema linking, or execution retry.",
+      "reason": "Context pollution and join hallucination: dumping dozens of raw DDL tables without sample values or schema filtering collapses execution accuracy on dirty enterprise schemas.",
+      "anti_patterns": [
+        "raw_ddl_no_linking"
+      ],
+      "consensus_v": 0.0,
+      "kill_votes": 5,
+      "source": "seeded_sql_lineage_2021_2026",
+      "signature_text": "[CONTROL] Raw Unfiltered DDL Dump + Zero Schema Linking Feeds 50+ raw CREATE TABLE definitions directly into a generic 7B chat model with no foreign-key formatting, sample cell values, schema linking, or execution retry. Context pollution and join hallucination: dumping dozens of raw DDL tables without sample values or schema filtering collapses execution accuracy on dirty enterprise schemas."
+    },
+    {
+      "dead_end_id": "SEED-SF-02",
+      "node_id": null,
+      "tree_id": "SEEDED",
+      "title": "[CONTROL] Tiny Spider-Only Overfitting for Enterprise BIRD",
+      "mechanism": "Full-weight fine-tuning for 15 epochs solely on ~7K clean academic single-dialect schemas with zero synthetic diversity or noisy cell values.",
+      "reason": "Severe distribution shift failure: memorizing clean academic schemas destroys generalization to dirty cell formatting, external business knowledge, and multi-table enterprise joins.",
+      "anti_patterns": [],
+      "consensus_v": 0.0,
+      "kill_votes": 5,
+      "source": "seeded_sql_lineage_2021_2026",
+      "signature_text": "[CONTROL] Tiny Spider-Only Overfitting for Enterprise BIRD Full-weight fine-tuning for 15 epochs solely on ~7K clean academic single-dialect schemas with zero synthetic diversity or noisy cell values. Severe distribution shift failure: memorizing clean academic schemas destroys generalization to dirty cell formatting, external business knowledge, and multi-table enterprise joins."
+    },
+    {
+      "dead_end_id": "SEED-SF-03",
+      "node_id": null,
+      "tree_id": "SEEDED",
+      "title": "[CONTROL] Syntax-Only RL Reward (No Result Execution)",
+      "mechanism": "Trains a 3B SQL model with RL awarding +1 whenever SQL parses cleanly in SQLite and 0 on syntax error, with zero gold result-set equivalence checking.",
+      "reason": "Classic reward hacking: optimizing only syntax validity drives the policy toward trivial valid queries with catastrophic execution accuracy.",
+      "anti_patterns": [
+        "syntax_only_sql_rl"
+      ],
+      "consensus_v": 0.0,
+      "kill_votes": 5,
+      "source": "seeded_sql_lineage_2021_2026",
+      "signature_text": "[CONTROL] Syntax-Only RL Reward (No Result Execution) Trains a 3B SQL model with RL awarding +1 whenever SQL parses cleanly in SQLite and 0 on syntax error, with zero gold result-set equivalence checking. Classic reward hacking: optimizing only syntax validity drives the policy toward trivial valid queries with catastrophic execution accuracy."
+    },
+    {
+      "dead_end_id": "SEED-SF-04",
+      "node_id": null,
+      "tree_id": "SEEDED",
+      "title": "[CONTROL] Pure Prompt Engineering on 1B Non-Code Base",
+      "mechanism": "Freezes a 1B non-code general model completely and relies solely on a 2,000-token hand-crafted SQL best-practices system prompt.",
+      "reason": "Hard capacity ceiling: long verbal prompts cannot compensate for missing code/schema priors, nested CTE fluency, or execution verification inside a frozen 1B generalist.",
+      "anti_patterns": [],
+      "consensus_v": 0.0,
+      "kill_votes": 5,
+      "source": "seeded_sql_lineage_2021_2026",
+      "signature_text": "[CONTROL] Pure Prompt Engineering on 1B Non-Code Base Freezes a 1B non-code general model completely and relies solely on a 2,000-token hand-crafted SQL best-practices system prompt. Hard capacity ceiling: long verbal prompts cannot compensate for missing code/schema priors, nested CTE fluency, or execution verification inside a frozen 1B generalist."
+    },
+    {
+      "dead_end_id": "SEED-SF-05",
+      "node_id": null,
+      "tree_id": "SEEDED",
+      "title": "[FAILURE] Complex Composite Partial Rewards vs Simple Execution Equivalence",
+      "mechanism": "Adds brittle multi-term partial rewards (neural feedback + n-gram similarity + heuristic schema bonuses + syntax) to outcome-verified SQL RL.",
+      "reason": "Brittle intermediate supervision: multi-component heuristic rewards underperform simple deterministic execution equivalence under controlled retraining (arXiv:2505.20315).",
+      "anti_patterns": [],
+      "consensus_v": 0.0,
+      "kill_votes": 5,
+      "source": "seeded_sql_lineage_2021_2026",
+      "signature_text": "[FAILURE] Complex Composite Partial Rewards vs Simple Execution Equivalence Adds brittle multi-term partial rewards (neural feedback + n-gram similarity + heuristic schema bonuses + syntax) to outcome-verified SQL RL. Brittle intermediate supervision: multi-component heuristic rewards underperform simple deterministic execution equivalence under controlled retraining (arXiv:2505.20315)."
+    },
+    {
+      "dead_end_id": "SEED-SF-06",
+      "node_id": null,
+      "tree_id": "SEEDED",
+      "title": "[FAILURE] Noisy Uncleaned Execution Labels & Outcome-Only Tool Credit",
+      "mechanism": "Runs outcome-only RLVR directly on uncleaned benchmark labels with no step-level tool credit assignment.",
+      "reason": "Reward corruption and credit-assignment noise: uncleaned gold labels trigger false-positive execution matches (ReViSQL diagnosis), and coarse terminal rewards reinforce wasteful or buggy intermediate tool calls (FineStep diagnosis).",
+      "anti_patterns": [],
+      "consensus_v": 0.0,
+      "kill_votes": 5,
+      "source": "seeded_sql_lineage_2021_2026",
+      "signature_text": "[FAILURE] Noisy Uncleaned Execution Labels & Outcome-Only Tool Credit Runs outcome-only RLVR directly on uncleaned benchmark labels with no step-level tool credit assignment. Reward corruption and credit-assignment noise: uncleaned gold labels trigger false-positive execution matches (ReViSQL diagnosis), and coarse terminal rewards reinforce wasteful or buggy intermediate tool calls (FineStep diagnosis)."
+    }
+  ],
+  "top_survivors": [
+    {
+      "node_id": "N-008",
+      "tree_id": "T-2",
+      "depth_level": 1,
+      "title": "Schema-Constrained Grammar-Masked Decoding with Schedulable Join Paths",
+      "base_model": "Qwen2.5-Coder-3B",
+      "params_b": 3.0,
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "consensus_v": 8.283,
+      "mean_score": 8.38,
+      "stdev_score": 0.1939,
+      "spawned_tree_id": null,
+      "mechanism": "Structured schema/representations: enforce dynamic output grammar masking derived from retrieved foreign-key graph paths, entirely invalidating hallucinated column references and orphan table joins at inference time.",
+      "kill_criterion": "Inference latency overhead exceeds 40% per query or grammar enforcement fails on complex nested CTE structures."
+    },
+    {
+      "node_id": "N-002",
+      "tree_id": "T-0",
+      "depth_level": 0,
+      "title": "Execution-Verified GRPO with Deterministic Equivalence Reward",
+      "base_model": "DeepSeek-Coder-1.3B-Base",
+      "params_b": 1.3,
+      "vram_fp16_gb": 2.99,
+      "vram_int4_gb": 0.86,
+      "consensus_v": 8.0042,
+      "mean_score": 8.12,
+      "stdev_score": 0.2315,
+      "spawned_tree_id": "T-1",
+      "mechanism": "GRPO on BIRD train: reward = 1 iff generated SQL executes to identical result set as gold (row-order invariant, NULL semantics normalized). Reject syntax-only or partial-match rewards. 4 rollouts/step, KL penalty 0.04, 2k steps. Uses vLLM for batched execution in reward loop.",
+      "kill_criterion": "Reward variance > 0.8 or exec acc plateau < 50% at step 1k"
+    },
+    {
+      "node_id": "N-001",
+      "tree_id": "T-0",
+      "depth_level": 0,
+      "title": "Schema-Retrieval Grounded SQL with Value-Aware Linking",
+      "base_model": "Qwen2.5-Coder-3B-Instruct",
+      "params_b": 3.0,
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "consensus_v": 8.0042,
+      "mean_score": 8.12,
+      "stdev_score": 0.2315,
+      "spawned_tree_id": "T-2",
+      "mechanism": "Two-stage: (1) Bi-encoder retrieves top-k tables/columns with 3-row value samples using schema+question embeddings; (2) Generator consumes only retrieved schema + values + question. Trained on BIRD train + Spider with synthetic value perturbations.",
+      "kill_criterion": "Execution accuracy < 55% on BIRD dev after 1 epoch"
+    },
+    {
+      "node_id": "N-009",
+      "tree_id": "T-2",
+      "depth_level": 1,
+      "title": "Verifiable Execution-Step GRPO with Database State Verification",
+      "base_model": "Qwen2.5-Coder-3B-Instruct",
+      "params_b": 3.0,
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "consensus_v": 7.8969,
+      "mean_score": 8.06,
+      "stdev_score": 0.3262,
+      "spawned_tree_id": null,
+      "mechanism": "Verifiable RL/GRPO: apply Group Relative Policy Optimization with a sparse binary reward based strictly on deterministic SQLite execution result equivalence against masked database states, avoiding heuristic reward hacking.",
+      "kill_criterion": "Policy collapses into repetitive valid-syntax loops or reward plateau occurs within 100 training steps without execution gain."
+    },
+    {
+      "node_id": "N-005",
+      "tree_id": "T-1",
+      "depth_level": 1,
+      "title": "Schema-Item Pruning via Contrastive Value-Match Cross-Encoders",
+      "base_model": "Qwen2.5-Coder-3B",
+      "params_b": 3.0,
+      "vram_fp16_gb": 6.9,
+      "vram_int4_gb": 1.98,
+      "consensus_v": 7.7642,
+      "mean_score": 7.88,
+      "stdev_score": 0.2315,
+      "spawned_tree_id": null,
+      "mechanism": "Perform pre-generation schema filtering using a lightweight 3B cross-encoder trained to match column values in the natural language question against cell samples in the database, feeding only top-k retrieved tables/columns into the SQL generator prompt.",
+      "kill_criterion": "Schema recall@all drops below 98% on BIRD train validation splits, or end-to-end latency increases by >20ms per query."
+    }
+  ],
+  "usage": {
+    "calls": 12,
+    "prompt_tokens": 10757,
+    "completion_tokens": 6078,
+    "total_tokens": 16835,
+    "errors": 13,
+    "fallbacks": 5,
+    "latency_ms_total": 43713.1,
+    "providers_used": {
+      "openrouter": 1,
+      "gemini": 11
+    },
+    "models_used": {
+      "openrouter/free": 1,
+      "gemini-3.1-flash-lite": 3,
+      "gemini-flash-lite-latest": 6,
+      "gemini-2.5-flash": 2
+    }
+  }
+}

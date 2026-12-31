@@ -1,0 +1,3928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sidr-rsi · Recursive Hypothesis-Tree Research Engine</title>
+<style>
+  :root {
+    --bg-void: #080a0e;
+    --bg-base: #0c0f16;
+    --bg-panel: #111620;
+    --bg-elevated: #171d2a;
+    --bg-hover: #1d2535;
+    --bg-input: #0a0d13;
+    --hairline: #21293a;
+    --hairline-strong: #313d54;
+    --text-primary: #e8ecf5;
+    --text-secondary: #98a4bc;
+    --text-muted: #626e86;
+    --emerald: #10b981;
+    --emerald-soft: rgba(16, 185, 129, 0.14);
+    --emerald-border: rgba(16, 185, 129, 0.38);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --amber-border: rgba(245, 158, 11, 0.38);
+    --crimson: #ef4444;
+    --crimson-soft: rgba(239, 68, 68, 0.13);
+    --crimson-border: rgba(239, 68, 68, 0.38);
+    --indigo: #6366f1;
+    --indigo-soft: rgba(99, 102, 241, 0.15);
+    --indigo-border: rgba(99, 102, 241, 0.42);
+    --cyan: #38bdf8;
+    --cyan-soft: rgba(56, 189, 248, 0.13);
+    --cyan-border: rgba(56, 189, 248, 0.36);
+    --slate: #64748b;
+    --font-sans: ui-sans-serif, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius-sm: 4px;
+    --radius: 7px;
+    --radius-lg: 10px;
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.48;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--text-muted); }
+  .sec { color: var(--text-secondary); }
+  .hidden { display: none !important; }
+
+  /* Subtle lab grid texture */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background:
+      radial-gradient(ellipse 90% 42% at 50% -12%, rgba(99, 102, 241, 0.08), transparent 65%),
+      linear-gradient(180deg, var(--bg-base) 0%, var(--bg-void) 100%);
+  }
+
+  /* ── Top Bar ──────────────────────────────────────────────────────── */
+  .topbar {
+    height: 54px;
+    flex: 0 0 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 0 18px;
+    background: rgba(11, 14, 21, 0.94);
+    border-bottom: 1px solid var(--hairline);
+    z-index: 30;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    cursor: default;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(99, 102, 241, 0.2));
+    border: 1px solid var(--hairline-strong);
+    display: grid;
+    place-items: center;
+  }
+  .brand-name {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+  .brand-tag {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border: 1px solid var(--hairline);
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+
+  .topbar-center {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    max-width: 520px;
+  }
+  .run-select-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .run-select {
+    width: 100%;
+    height: 32px;
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    padding: 0 28px 0 10px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+  }
+  .run-select:hover, .run-select:focus { border-color: var(--hairline-strong); }
+  .run-select-caret {
+    position: absolute;
+    right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--text-muted);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Buttons */
+  .btn {
+    height: 32px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--hairline);
+    background: var(--bg-panel);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-hover); border-color: var(--hairline-strong); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-icon { width: 32px; padding: 0; justify-content: center; }
+  .btn-primary {
+    background: var(--indigo);
+    border-color: #7678f5;
+    color: #fff;
+  }
+  .btn-primary:hover { background: #5558e6; border-color: #8789f8; }
+  .btn-emerald {
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+    color: #34d399;
+  }
+  .btn-emerald:hover { background: rgba(16, 185, 129, 0.22); }
+  .btn-sm { height: 26px; padding: 0 9px; font-size: 11px; }
+
+  .health-pill {
+    position: relative;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--hairline);
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .health-pill:hover { border-color: var(--hairline-strong); color: var(--text-primary); }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--slate);
+    box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.2);
+  }
+  .status-dot.ok { background: var(--emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+  .status-dot.warn { background: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18); }
+  .status-dot.err { background: var(--crimson); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18); }
+
+  .provider-popover {
+    position: fixed;
+    top: 50px;
+    right: 18px;
+    width: 290px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 12px;
+    z-index: 60;
+  }
+  .provider-popover h4 {
+    margin: 0 0 8px 0;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+  .provider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(33, 41, 58, 0.7);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .provider-row:last-child { border-bottom: none; }
+
+  /* ── View Tabs ────────────────────────────────────────────────────── */
+  .tabbar {
+    height: 40px;
+    flex: 0 0 40px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: rgba(12, 15, 22, 0.9);
+    border-bottom: 1px solid var(--hairline);
+    z-index: 20;
+  }
+  .tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .tab {
+    position: relative;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 0 14px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: color 0.14s;
+  }
+  .tab:hover { color: var(--text-secondary); }
+  .tab.active { color: var(--text-primary); }
+  .tab.active::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 2px;
+    background: var(--emerald);
+    border-radius: 2px 2px 0 0;
+  }
+  .tab-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    border: 1px solid var(--hairline);
+  }
+  .tab.active .tab-count { color: var(--text-secondary); border-color: var(--hairline-strong); }
+
+  .tabbar-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── Workspace / Main Scroll ──────────────────────────────────────── */
+  .workspace {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+  .main-pane {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 18px 20px 36px;
+  }
+  .main-pane.forest-mode {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #263044; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #36435e; }
+
+  /* ── Badges & Pills ───────────────────────────────────────────────── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--hairline);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .badge.emerald { background: var(--emerald-soft); border-color: var(--emerald-border); color: #34d399; }
+  .badge.amber { background: var(--amber-soft); border-color: var(--amber-border); color: #fbbf24; }
+  .badge.crimson { background: var(--crimson-soft); border-color: var(--crimson-border); color: #f87171; }
+  .badge.indigo { background: var(--indigo-soft); border-color: var(--indigo-border); color: #818cf8; }
+  .badge.cyan { background: var(--cyan-soft); border-color: var(--cyan-border); color: #38bdf8; }
+
+  .segmented {
+    display: inline-flex;
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .seg-btn:hover { color: var(--text-secondary); }
+  .seg-btn.active {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  }
+
+  /* ── Cards / Sections ─────────────────────────────────────────────── */
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .section-sub {
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 13px;
+    border-radius: var(--radius);
+    border: 1px solid var(--amber-border);
+    background: var(--amber-soft);
+    color: #fcd34d;
+    font-size: 12px;
+    margin-bottom: 14px;
+  }
+  .banner.info {
+    border-color: var(--indigo-border);
+    background: var(--indigo-soft);
+    color: #c7d2fe;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .kpi-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; right: 0;
+    height: 2px;
+    background: var(--accent, var(--hairline-strong));
+    opacity: 0.7;
+  }
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .kpi-value {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin: 5px 0 3px;
+    color: var(--text-primary);
+  }
+  .kpi-foot {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--hairline);
+    background: rgba(23, 29, 42, 0.42);
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .panel-body { padding: 14px; }
+
+  .charts-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 1020px) { .charts-row { grid-template-columns: 1fr; } }
+
+  /* ── Tables ───────────────────────────────────────────────────────── */
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .search-input {
+    height: 28px;
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 0 10px;
+    font-size: 11.5px;
+    font-family: var(--font-sans);
+    outline: none;
+    min-width: 210px;
+  }
+  .search-input:focus { border-color: var(--indigo-border); }
+
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead th {
+    text-align: left;
+    padding: 9px 11px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--hairline);
+    background: rgba(10, 13, 19, 0.55);
+    white-space: nowrap;
+    cursor: default;
+  }
+  thead th.sortable { cursor: pointer; }
+  thead th.sortable:hover { color: var(--text-secondary); }
+  thead th.right, tbody td.right { text-align: right; }
+  tbody tr {
+    border-bottom: 1px solid rgba(33, 41, 58, 0.65);
+    transition: background 0.1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable:hover { background: var(--bg-hover); }
+  tbody tr.selected { background: rgba(99, 102, 241, 0.12); box-shadow: inset 2px 0 0 var(--indigo); }
+  tbody td {
+    padding: 8.5px 11px;
+    vertical-align: middle;
+  }
+  .row-name { font-weight: 500; color: var(--text-primary); }
+  .row-sub { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+
+  /* ── Inspector Drawer (Right Hand) ────────────────────────────────── */
+  .drawer {
+    width: 410px;
+    flex: 0 0 410px;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--hairline-strong);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 25;
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.45);
+  }
+  .drawer.hidden { display: none; }
+  .drawer-head {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-elevated);
+  }
+  .drawer-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin: 4px 0 0;
+    line-height: 1.32;
+  }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 24px;
+  }
+  .drawer-section {
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .drawer-section:last-child { border-bottom: none; margin-bottom: 0; }
+  .drawer-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .kv-box {
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    padding: 7px 9px;
+  }
+  .kv-k { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .kv-v { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin-top: 2px; }
+
+  .formula-box {
+    background: var(--bg-input);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .formula-highlight { color: var(--emerald); font-weight: 700; }
+
+  .vote-card {
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    margin-bottom: 7px;
+  }
+  .vote-card.killed { border-color: var(--crimson-border); background: rgba(239, 68, 68, 0.05); }
+  .vote-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .vote-role {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .vote-score {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .vote-bar {
+    height: 4px;
+    background: var(--bg-elevated);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .vote-bar > span { display: block; height: 100%; border-radius: 2px; }
+  .vote-rationale { font-size: 11.5px; color: var(--text-secondary); line-height: 1.45; }
+
+  .sim-check {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    border-bottom: 1px dashed rgba(33, 41, 58, 0.8);
+  }
+  .sim-check:last-child { border-bottom: none; }
+
+  /* ── Recursive Tree Forest ────────────────────────────────────────── */
+  .forest-bar {
+    padding: 10px 18px;
+    background: rgba(17, 22, 32, 0.92);
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    z-index: 5;
+  }
+  .forest-goal {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .forest-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .forest-canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 360px;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(99, 118, 150, 0.14) 1px, transparent 0) 0 0 / 26px 26px,
+      var(--bg-void);
+    overflow: hidden;
+    cursor: grab;
+  }
+  .forest-canvas-wrap.dragging { cursor: grabbing; }
+  #forestSvg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    user-select: none;
+  }
+  .forest-controls {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(17, 22, 32, 0.94);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius);
+    padding: 4px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .forest-legend {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: rgba(17, 22, 32, 0.92);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 6px 11px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-secondary);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .node-g { cursor: pointer; transition: opacity 0.16s; }
+  .node-g:hover .node-box { stroke-width: 2px; filter: brightness(1.12); }
+
+  /* ── Empty State ──────────────────────────────────────────────────── */
+  .empty-state {
+    max-width: 680px;
+    margin: 56px auto;
+    padding: 32px 34px;
+    background: var(--bg-panel);
+    border: 1px dashed var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    text-align: center;
+  }
+  .empty-state h2 {
+    margin: 12px 0 6px;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+  .empty-state p {
+    margin: 0 auto 18px;
+    color: var(--text-secondary);
+    max-width: 490px;
+  }
+  .code-block {
+    text-align: left;
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #93c5fd;
+    margin: 16px 0 20px;
+    overflow-x: auto;
+    line-height: 1.7;
+  }
+  .empty-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+  /* ── Tooltip ──────────────────────────────────────────────────────── */
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 90;
+    background: rgba(16, 21, 31, 0.97);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    box-shadow: var(--shadow-lg);
+    max-width: 300px;
+    font-size: 11.5px;
+    color: var(--text-primary);
+  }
+  .tooltip-title { font-weight: 600; margin-bottom: 4px; }
+  .tooltip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    padding: 1px 0;
+  }
+
+  /* ── Modals ───────────────────────────────────────────────────────── */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 6, 10, 0.72);
+    backdrop-filter: blur(4px);
+    display: grid;
+    place-items: center;
+    z-index: 80;
+    padding: 18px;
+  }
+  .modal {
+    width: 100%;
+    max-width: 520px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .modal-body { padding: 16px 18px; }
+  .modal-foot {
+    padding: 12px 18px;
+    border-top: 1px solid var(--hairline);
+    background: rgba(12, 15, 22, 0.55);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .field { margin-bottom: 13px; }
+  .field label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--indigo-border); }
+  .field-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .chip {
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    color: var(--text-secondary);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: var(--indigo-border); color: var(--text-primary); }
+  .modal-error {
+    background: var(--crimson-soft);
+    border: 1px solid var(--crimson-border);
+    color: #fca5a5;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    margin-top: 10px;
+  }
+  .spinner {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Card toggle tabs inside inspector */
+  .card-text {
+    background: var(--bg-input);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    padding: 10px 11px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  /* Summary strip in Dead-End Ledger */
+  .mini-stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .mini-stat {
+    background: var(--bg-panel);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .mini-stat .k { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .mini-stat .v { font-family: var(--font-mono); font-size: 15px; font-weight: 700; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    background: var(--bg-elevated);
+    border: 1px solid var(--emerald-border);
+    color: var(--text-primary);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    box-shadow: var(--shadow-lg);
+    z-index: 95;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="4.5" r="2.5" stroke="#10b981" stroke-width="1.8"/>
+          <circle cx="6" cy="12.5" r="2.2" stroke="#818cf8" stroke-width="1.8"/>
+          <circle cx="18" cy="12.5" r="2.2" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="2 1.5"/>
+          <circle cx="4" cy="19.5" r="2" fill="#10b981"/>
+          <circle cx="10" cy="19.5" r="2" stroke="#38bdf8" stroke-width="1.6"/>
+          <path d="M10.4 6.5L7.4 10.7M13.6 6.5L16.6 10.7M5.2 14.5L4.4 17.6M6.8 14.5L9 17.6" stroke="#475569" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <span class="brand-name">sidr-rsi</span>
+      <span class="brand-tag">Hypothesis Tree Lab</span>
+    </div>
+
+    <div class="topbar-center">
+      <div class="run-select-wrap">
+        <select id="runSelect" class="run-select" aria-label="Select run">
+          <option value="">No runs yet</option>
+        </select>
+        <svg class="run-select-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <button class="btn btn-icon" id="refreshBtn" title="Refresh runs & health" aria-label="Refresh">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="health-pill" id="healthPill" type="button" title="View detected LLM providers">
+        <span class="status-dot" id="healthDot"></span>
+        <span id="healthText">checking...</span>
+      </button>
+      <button class="btn" id="openBacktestBtn" type="button">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        New Backtest
+      </button>
+      <button class="btn btn-emerald" id="openChainBtn" type="button" title="Launch 2021→2026 reverse-engineered chain backtest">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h4l3-6 4 12 3-6h2"/></svg>
+        Chain 2021→2026
+      </button>
+      <button class="btn btn-primary" id="openExploreBtn" type="button">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M10.8 7.2L7.2 15.8M13.2 7.2L16.8 15.8"/></svg>
+        New Explore Tree
+      </button>
+    </div>
+  </header>
+
+  <!-- Provider Popover -->
+  <div id="providerPopover" class="provider-popover hidden">
+    <h4>Detected LLM Providers</h4>
+    <div id="providerPopoverList"></div>
+    <div class="muted" style="font-size:10.5px;margin-top:8px;">Keys remain strictly server-side; zero secrets are sent to the browser.</div>
+  </div>
+
+  <!-- Tab Bar -->
+  <nav class="tabbar">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="backtest" role="tab">
+        Backtest Lab <span class="tab-count" id="tabCountBacktest">0</span>
+      </button>
+      <button class="tab" data-tab="forest" role="tab">
+        Recursive Tree Forest <span class="tab-count" id="tabCountForest">0</span>
+      </button>
+      <button class="tab" data-tab="deadends" role="tab">
+        Dead-End Ledger <span class="tab-count" id="tabCountDeadends">0</span>
+      </button>
+      <button class="tab" data-tab="pareto" role="tab">
+        Pareto Explorer <span class="tab-count" id="tabCountPareto">0</span>
+      </button>
+      <button class="tab" data-tab="lineage" role="tab">
+        Lineage (2021→2026) <span class="tab-count" id="tabCountLineage">0</span>
+      </button>
+    </div>
+    <div class="tabbar-meta" id="tabbarMeta">Local research instrument · zero external CDNs</div>
+  </nav>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <main class="main-pane" id="mainPane"></main>
+    <aside class="drawer hidden" id="inspectorDrawer" aria-label="Inspector Drawer">
+      <div class="drawer-head">
+        <div style="min-width:0;">
+          <div id="drawerBadges" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
+          <h3 class="drawer-title" id="drawerTitle">Inspector</h3>
+        </div>
+        <button class="btn btn-icon btn-sm" id="closeDrawerBtn" aria-label="Close inspector">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- Tooltip -->
+<div id="tooltip" class="tooltip hidden"></div>
+<div id="toast" class="toast hidden"></div>
+
+<!-- Modal: New Backtest -->
+<div id="backtestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Launch Comparative Backtest</h3>
+      <button class="btn btn-icon btn-sm" data-close-modal="backtestModal">✕</button>
+    </div>
+    <form id="backtestForm">
+      <div class="modal-body">
+        <p class="muted" style="margin:0 0 14px;font-size:12px;">
+          Evaluates Random (200 trials), Flat Single-LLM, and the 5-role Sidr-RSI Council under both Blinded (leak-scrubbed) and Unblinded conditions.
+        </p>
+        <div class="field-row" style="grid-template-columns:repeat(3,1fr);">
+          <div class="field">
+            <label for="btDomain">Domain</label>
+            <select id="btDomain">
+              <option value="all">All (Math + SQL)</option>
+              <option value="math">Math ≤7B (GSM8K)</option>
+              <option value="sql">Text-to-SQL ≤7B</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="btMode">Mode</label>
+            <select id="btMode">
+              <option value="both">Both (Leak Audit)</option>
+              <option value="blinded">Blinded Only</option>
+              <option value="unblinded">Unblinded Only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="btProvider">Provider</label>
+            <select id="btProvider"></select>
+          </div>
+        </div>
+        <div class="banner info" style="margin:4px 0 0;font-size:11px;">
+          Use <strong>offline</strong> for instant deterministic smoke testing (clearly labeled <span class="mono">offline_heuristic</span>). Choose <strong>auto</strong> or a detected key for real LLM council evaluation.
+        </div>
+        <div id="btError" class="modal-error hidden"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close-modal="backtestModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btSubmitBtn">Run Backtest</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: New Chain Backtest (2021→2026) -->
+<div id="chainModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Launch Chain Backtest (2021→2026)</h3>
+      <button class="btn btn-icon btn-sm" data-close-modal="chainModal">✕</button>
+    </div>
+    <form id="chainForm">
+      <div class="modal-body">
+        <p class="muted" style="margin:0 0 14px;font-size:12px;">
+          Starts strictly from the <strong>2021 root model</strong> (zero 2022–2026 leakage) and recursively grows trees generation-by-generation to measure how much of the real 2021→2026 causal DAG it independently rediscovers vs. unblinded memorization.
+        </p>
+        <div class="field-row" style="grid-template-columns:repeat(2,1fr);">
+          <div class="field">
+            <label for="chDomain">Domain</label>
+            <select id="chDomain">
+              <option value="all">All (Math + SQL)</option>
+              <option value="math">Math (2021→2026)</option>
+              <option value="sql">Text-to-SQL (2021→2026)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="chProvider">Provider</label>
+            <select id="chProvider"></select>
+          </div>
+        </div>
+        <div class="field-row" style="grid-template-columns:repeat(4,1fr);">
+          <div class="field">
+            <label for="chDepth">Chain Depth</label>
+            <input id="chDepth" type="number" min="1" max="5" value="3">
+          </div>
+          <div class="field">
+            <label for="chBranch">Branch k</label>
+            <input id="chBranch" type="number" min="1" max="6" value="3">
+          </div>
+          <div class="field">
+            <label for="chSeed">Seed Top</label>
+            <input id="chSeed" type="number" min="1" max="4" value="2">
+          </div>
+          <div class="field">
+            <label for="chPrune">Prune V</label>
+            <input id="chPrune" type="number" min="0" max="10" step="0.1" value="5.8">
+          </div>
+        </div>
+        <div class="banner info" style="margin:4px 0 0;font-size:11px;">
+          Compares <strong>chain_blinded</strong> (pure mechanism, no names/years/buzzwords) vs. <strong>chain_unblinded</strong> to report exact <strong>Memorization Gap</strong>.
+        </div>
+        <div id="chError" class="modal-error hidden"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close-modal="chainModal">Cancel</button>
+        <button type="submit" class="btn btn-emerald" id="chSubmitBtn">Run Chain Backtest</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: New Explore Tree -->
+<div id="exploreModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Launch Recursive Hypothesis-Tree Exploration</h3>
+      <button class="btn btn-icon btn-sm" data-close-modal="exploreModal">✕</button>
+    </div>
+    <form id="exploreForm">
+      <div class="modal-body">
+        <div class="field">
+          <label for="exGoal">Research Goal</label>
+          <textarea id="exGoal" rows="2" placeholder="e.g. Best Text-to-SQL model with <=3B params on BIRD/Spider" required></textarea>
+          <div class="preset-chips">
+            <button type="button" class="chip" data-goal="Best Text-to-SQL model with <=3B params on BIRD/Spider">Text-to-SQL ≤3B</button>
+            <button type="button" class="chip" data-goal="Best open Math solver with <=1.5B params on GSM8K/MATH-500">Math ≤1.5B</button>
+            <button type="button" class="chip" data-goal="Most VRAM-efficient RAG verifier with <=3B params for 8GB GPU">RAG Verifier ≤3B</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="exDepth">Max Depth</label>
+            <input id="exDepth" type="number" min="1" max="4" value="2">
+          </div>
+          <div class="field">
+            <label for="exBranch">Branch Factor</label>
+            <input id="exBranch" type="number" min="1" max="6" value="3">
+          </div>
+          <div class="field">
+            <label for="exSeed">Seed Top (Spawn)</label>
+            <input id="exSeed" type="number" min="1" max="4" value="2">
+          </div>
+        </div>
+        <div class="field">
+          <label for="exProvider">Provider</label>
+          <select id="exProvider"></select>
+        </div>
+        <div id="exError" class="modal-error hidden"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close-modal="exploreModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="exSubmitBtn">Spawn Tree Forest</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ── Global State ────────────────────────────────────────────────────
+  const state = {
+    health: { ok: false, providers: [], runs_count: 0 },
+    datasets: { math: null, sql: null },
+    lineages: { math: null, sql: null },
+    runs: [],
+    currentFilename: null,
+    currentRun: null,
+    lastBacktest: null,
+    lastExplore: null,
+    lastChain: null,
+    activeTab: "backtest",
+    btDomain: "math",
+    btChartMetric: "pairwise_auc",
+    btFilter: "all",
+    btSearch: "",
+    btSort: { key: "sidr_blinded_v", dir: "desc" },
+    deadEndSource: "all",
+    deadEndSearch: "",
+    paretoDomain: "math",
+    paretoMetric: "primary",
+    lineageDomain: "math",
+    lineageCondition: "chain_blinded",
+    lineageFilter: "all",
+    forestFilter: "all",
+    forestZoom: 1,
+    forestPan: { x: 24, y: 24 },
+    selectedKey: null,
+    drawerCardMode: "blinded",
+  };
+
+  // ── DOM Shortcuts & Helpers ─────────────────────────────────────────
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+  const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+  const fmt = (v, d = 3) => (isNum(v) ? v.toFixed(d) : "—");
+  const fmtPct = (v, d = 1) => (isNum(v) ? `${(v * 100).toFixed(d)}%` : "—");
+  const fmtScore = (v, d = 1) => (isNum(v) ? `${v.toFixed(d)}%` : "—");
+  const fmtSigned = (v, d = 3) => (isNum(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(d)}` : "—");
+  const shortTime = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso).slice(0, 16);
+    return d.toISOString().replace("T", " ").slice(0, 16);
+  };
+  const truncate = (s, n = 36) => {
+    const str = String(s ?? "");
+    return str.length > n ? str.slice(0, n - 1) + "…" : str;
+  };
+
+  function showToast(msg, isErr = false) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.borderColor = isErr ? "var(--crimson-border)" : "var(--emerald-border)";
+    el.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), 3200);
+  }
+
+  function showTooltip(evt, html) {
+    const tip = $("tooltip");
+    tip.innerHTML = html;
+    tip.classList.remove("hidden");
+    const pad = 14;
+    const rect = tip.getBoundingClientRect();
+    let x = evt.clientX + pad;
+    let y = evt.clientY + pad;
+    if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+    if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${Math.max(8, y)}px`;
+  }
+  function hideTooltip() { $("tooltip").classList.add("hidden"); }
+
+  // ── API Layer ───────────────────────────────────────────────────────
+  async function apiGet(url) {
+    const res = await fetch(url, { cache: "no-store" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  async function apiPost(url, body) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  // ── Schema Normalizers (resilient across slight field variations) ──
+  function normalizeVotes(raw) {
+    if (!raw) return [];
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === "object") {
+      return Object.entries(raw).map(([role, v]) => ({ role, ...(v && typeof v === "object" ? v : { score: v }) }));
+    }
+    return [];
+  }
+
+  function voteScore(v) {
+    if (!v) return null;
+    for (const k of ["score", "rating", "v", "value", "total_score"]) {
+      if (isNum(v[k])) return v[k];
+    }
+    return null;
+  }
+
+  function voteKill(v) {
+    if (!v) return false;
+    return Boolean(v.kill_flag ?? v.kill ?? v.hard_veto ?? v.veto ?? false);
+  }
+
+  function voteRole(v) {
+    return String(v?.role ?? v?.reviewer ?? v?.name ?? "Reviewer");
+  }
+
+  function voteRationale(v) {
+    return String(v?.rationale ?? v?.reason ?? v?.critique ?? v?.comment ?? v?.notes ?? "");
+  }
+
+  function computeConsensusBreakdown(votes, fallbackMean = null, fallbackStdev = null, fallbackV = null) {
+    const scores = votes.map(voteScore).filter(isNum);
+    if (scores.length > 0) {
+      const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
+      const variance = scores.reduce((a, b) => a + (b - mean) ** 2, 0) / scores.length;
+      const stdev = Math.sqrt(variance);
+      const sampleStdev = scores.length > 1 ? Math.sqrt(scores.reduce((a, b) => a + (b - mean) ** 2, 0) / (scores.length - 1)) : 0;
+      const v = isNum(fallbackV) ? fallbackV : mean - 0.5 * stdev;
+      const usedStdev = isNum(fallbackStdev) ? fallbackStdev : (isNum(fallbackV) && Math.abs((mean - 0.5 * sampleStdev) - fallbackV) < 0.02 ? sampleStdev : stdev);
+      const usedMean = isNum(fallbackMean) ? fallbackMean : mean;
+      const kills = votes.filter(voteKill).length;
+      return { scores, mean: usedMean, stdev: usedStdev, v, kills, count: scores.length };
+    }
+    return {
+      scores: [],
+      mean: fallbackMean,
+      stdev: fallbackStdev,
+      v: fallbackV,
+      kills: votes.filter(voteKill).length,
+      count: votes.length,
+    };
+  }
+
+  function normalizeBaseline(b) {
+    if (!b || typeof b !== "object") return {};
+    const m = b.metrics && typeof b.metrics === "object" ? { ...b.metrics, ...b } : b;
+    return {
+      pairwise_auc: m.pairwise_auc ?? m.auc ?? m.mean_auc ?? null,
+      recall_at_k: m.recall_at_k ?? m.recall ?? m.mean_recall_at_k ?? null,
+      precision_at_k: m.precision_at_k ?? m.precision ?? m.mean_precision_at_k ?? null,
+      false_prune_rate: m.false_prune_rate ?? m.mean_false_prune_rate ?? null,
+      dead_end_pass_rate: m.dead_end_pass_rate ?? m.mean_dead_end_pass_rate ?? null,
+      pareto_regret: m.pareto_regret ?? m.mean_pareto_regret ?? null,
+      k: m.k ?? null,
+      top_k_ids: m.top_k_ids ?? m.selected_ids ?? m.survivor_ids ?? [],
+      pruned_ids: m.pruned_ids ?? [],
+      scores: m.scores ?? m.candidate_scores ?? null,
+      council_results: m.council_results ?? m.evaluations ?? m.details ?? null,
+    };
+  }
+
+  function getCandidateEval(cand, domainRes, methodKey) {
+    const cId = cand.id;
+    // Exact schema: cand.evaluations[methodKey]
+    if (cand.evaluations && typeof cand.evaluations === "object" && cand.evaluations[methodKey]) {
+      return cand.evaluations[methodKey];
+    }
+    // Fallback nested evaluation keys
+    const directMap = {
+      sidr_rsi_blinded: [cand.sidr_rsi_blinded, cand.sidr_blinded, cand.council_blinded, cand.blinded_eval],
+      sidr_rsi_unblinded: [cand.sidr_rsi_unblinded, cand.sidr_unblinded, cand.council_unblinded, cand.unblinded_eval],
+      flat_single_llm_blinded: [cand.flat_single_llm_blinded, cand.flat_blinded],
+      flat_single_llm_unblinded: [cand.flat_single_llm_unblinded, cand.flat_unblinded],
+    };
+    for (const candidateObj of (directMap[methodKey] || [])) {
+      if (candidateObj && typeof candidateObj === "object") return candidateObj;
+    }
+    // Check baseline-level map
+    const base = domainRes?.baselines?.[methodKey];
+    if (base && typeof base === "object") {
+      const pools = [base.evaluations, base.council_results, base.details, base.per_candidate, base.candidate_results];
+      for (const pool of pools) {
+        if (pool && typeof pool === "object") {
+          if (Array.isArray(pool)) {
+            const hit = pool.find((x) => (x.id ?? x.candidate_id) === cId);
+            if (hit) return hit;
+          } else if (pool[cId] && typeof pool[cId] === "object") {
+            return pool[cId];
+          }
+        }
+      }
+      if (base.scores && isNum(base.scores[cId])) {
+        return { consensus_v: base.scores[cId], score: base.scores[cId], votes: [] };
+      }
+    }
+    return null;
+  }
+
+  function candPrimaryScore(cand, primaryKey) {
+    if (isNum(cand.primary_score)) return cand.primary_score;
+    if (primaryKey && isNum(cand[primaryKey])) return cand[primaryKey];
+    return null;
+  }
+
+  function candSecondaryScore(cand, secondaryKey) {
+    if (isNum(cand.secondary_score)) return cand.secondary_score;
+    if (secondaryKey && isNum(cand[secondaryKey])) return cand[secondaryKey];
+    return null;
+  }
+
+  function evalConsensusV(ev) {
+    if (!ev) return null;
+    for (const k of ["consensus_v", "score", "v_score", "final_score", "mean_score"]) {
+      if (isNum(ev[k])) return ev[k];
+    }
+    const votes = normalizeVotes(ev.votes ?? ev.council_votes ?? ev.role_votes);
+    return computeConsensusBreakdown(votes).v;
+  }
+
+  function computeExactParetoIds(candidates, metricKey) {
+    const pts = (candidates || [])
+      .filter((c) => c.entry_type === "real_model_milestone" && isNum(c[metricKey]) && isNum(c.params_b))
+      .map((c) => ({ id: c.id, params: c.params_b, score: c[metricKey] }))
+      .sort((a, b) => a.params - b.params || b.score - a.score);
+    const ids = new Set();
+    let best = -Infinity;
+    for (const p of pts) {
+      if (p.score > best) {
+        ids.add(p.id);
+        best = p.score;
+      }
+    }
+    return ids;
+  }
+
+  function getActiveBacktest() {
+    if (state.currentRun?.run_type === "backtest") return state.currentRun;
+    return state.lastBacktest;
+  }
+
+  function getActiveExplore() {
+    if (state.currentRun?.run_type === "explore") return state.currentRun;
+    return state.lastExplore;
+  }
+
+  function getActiveChain() {
+    if (state.currentRun?.run_type === "chain_backtest") return state.currentRun;
+    return state.lastChain;
+  }
+
+  function getAllDeadEndItems() {
+    const items = [];
+    const ex = getActiveExplore();
+    if (ex) {
+      const seen = new Set();
+      (ex.dead_ends || []).forEach((d, idx) => {
+        const id = d.dead_end_id || d.node_id || d.id || `DE-${idx + 1}`;
+        seen.add(d.node_id || id);
+        items.push({
+          id,
+          source: "explore",
+          sourceLabel: d.source === "tier1_sim" ? "Tier-1 Sim Fail" : "Explore Pruned",
+          title: d.title || d.hypothesis || d.name || "Pruned Hypothesis",
+          params_b: d.params_b ?? null,
+          mechanism: d.mechanism || d.tree_id || d.base_model || "—",
+          reason: d.reason || d.failure_reason || d.kill_reason || d.prune_reason || "Killed by council / Tier-1 feasibility check",
+          consensus_v: d.consensus_v ?? d.v_score ?? null,
+          kills: d.kill_votes ?? d.kills ?? null,
+          tree_id: d.tree_id || null,
+          node_id: d.node_id || d.id || null,
+          hasScore: false,
+        });
+      });
+      (ex.nodes || []).forEach((n) => {
+        if (n.status === "pruned" && !seen.has(n.node_id || n.id)) {
+          const votes = normalizeVotes(n.council_votes ?? n.votes);
+          const kills = votes.filter(voteKill).length;
+          items.push({
+            id: n.node_id || n.id,
+            source: "explore",
+            sourceLabel: "Explore Pruned",
+            title: n.title || n.hypothesis || "Pruned Node",
+            params_b: n.params_b ?? null,
+            mechanism: n.mechanism || n.base_model || "—",
+            reason: n.prune_reason || n.kill_reason || n.kill_criterion || "Pruned during tree evaluation",
+            consensus_v: n.consensus_v ?? null,
+            kills,
+            tree_id: n.tree_id || null,
+            node_id: n.node_id || n.id,
+            hasScore: false,
+          });
+        }
+      });
+    }
+    ["math", "sql"].forEach((dom) => {
+      const ds = state.datasets[dom];
+      if (!ds) return;
+      (ds.candidates || [])
+        .filter((c) => c.entry_type === "control_dead_end")
+        .forEach((c) => {
+          items.push({
+            id: c.id,
+            source: dom,
+            sourceLabel: dom === "math" ? "Math Control" : "SQL Control",
+            title: c.name,
+            params_b: c.params_b ?? null,
+            mechanism: c.tier_label || "control_dead_end",
+            reason: c.failure_reason || "Structural/historical dead end",
+            consensus_v: null,
+            kills: null,
+            domain: dom,
+            cand: c,
+            hasScore: false,
+          });
+        });
+    });
+    return items;
+  }
+
+  // ── Bootstrap & Data Loading ────────────────────────────────────────
+  function isProviderConfigured(p) {
+    if (typeof p === "string") return true;
+    if (!p || typeof p !== "object") return false;
+    if ("configured" in p) return Boolean(p.configured);
+    if ("available" in p) return Boolean(p.available);
+    return true;
+  }
+
+  function providerNameOf(p) {
+    if (typeof p === "string") return p;
+    return String(p?.provider || p?.name || "unknown");
+  }
+
+  async function loadHealth() {
+    try {
+      const data = await apiGet("/api/health");
+      state.health = data;
+      const dot = $("healthDot");
+      const txt = $("healthText");
+      const providers = data.providers || [];
+      const realProviders = providers.filter((p) => {
+        const name = providerNameOf(p).toLowerCase();
+        return name && !name.includes("offline") && isProviderConfigured(p);
+      });
+      if (realProviders.length > 0) {
+        dot.className = "status-dot ok";
+        txt.textContent = `${realProviders.length} live LLM (${providerNameOf(realProviders[0])})`;
+      } else {
+        dot.className = "status-dot warn";
+        txt.textContent = "offline only";
+      }
+      renderProviderOptions();
+      renderProviderPopover();
+    } catch (err) {
+      $("healthDot").className = "status-dot err";
+      $("healthText").textContent = "server err";
+    }
+  }
+
+  function providerListNames() {
+    const names = new Set();
+    (state.health.providers || []).forEach((p) => {
+      if (!isProviderConfigured(p)) return;
+      const n = providerNameOf(p).trim().toLowerCase();
+      if (n && n !== "offline_heuristic") names.add(n);
+    });
+    return Array.from(names);
+  }
+
+  function renderProviderOptions() {
+    const detected = providerListNames();
+    const defaults = ["groq", "openrouter", "gemini", "nvidia", "openai", "anthropic", "ollama"];
+    const ordered = [];
+    ordered.push({ v: "auto", label: detected.length ? `auto (${detected[0]}…)` : "auto (fallback)" });
+    detected.forEach((n) => ordered.push({ v: n, label: `${n} ✓ (detected)` }));
+    defaults.filter((n) => !detected.includes(n)).forEach((n) => ordered.push({ v: n, label: n }));
+    ordered.push({ v: "offline", label: "offline (heuristic smoke)" });
+
+    const html = ordered.map((o) => `<option value="${esc(o.v)}">${esc(o.label)}</option>`).join("");
+    ["btProvider", "exProvider", "chProvider"].forEach((id) => {
+      const sel = $(id);
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = html;
+      if (prev && Array.from(sel.options).some((opt) => opt.value === prev)) sel.value = prev;
+    });
+  }
+
+  function renderProviderPopover() {
+    const list = $("providerPopoverList");
+    const providers = state.health.providers || [];
+    if (!providers.length) {
+      list.innerHTML = `<div class="muted" style="font-size:11.5px;padding:6px 0;">No live API providers detected in current env. Offline heuristic mode is always available for smoke testing.</div>`;
+      return;
+    }
+    list.innerHTML = providers.map((p) => {
+      const name = providerNameOf(p);
+      const avail = isProviderConfigured(p);
+      const model = typeof p === "object" ? (p.default_model || p.model || "") : "";
+      const src = typeof p === "object" && p.source ? p.source : (avail ? "ready" : "unconfigured");
+      return `
+        <div class="provider-row">
+          <div>
+            <span class="status-dot ${avail ? "ok" : ""}" style="display:inline-block;margin-right:6px;${avail ? "" : "opacity:.35;"}"></span>
+            <span style="color:${avail ? "var(--text-primary)" : "var(--text-muted)"};">${esc(name)}</span>
+          </div>
+          <span class="muted" title="${esc(model)}">${esc(src)}</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function loadDatasets() {
+    try {
+      const data = await apiGet("/api/datasets");
+      state.datasets = { math: data.math || null, sql: data.sql || null };
+    } catch (err) {
+      showToast(`Dataset load error: ${err.message}`, true);
+    }
+  }
+
+  async function loadLineages() {
+    try {
+      const data = await apiGet("/api/lineages");
+      state.lineages = { math: data.math || null, sql: data.sql || null };
+    } catch (err) {
+      state.lineages = { math: null, sql: null };
+    }
+  }
+
+  async function loadRuns(preferFilename = null) {
+    try {
+      const data = await apiGet("/api/runs");
+      const runs = Array.isArray(data) ? data : (data.runs || []);
+      state.runs = runs;
+      renderRunDropdown();
+
+      const target = preferFilename
+        || (state.currentFilename && runs.some((r) => r.filename === state.currentFilename) ? state.currentFilename : null)
+        || (runs[0]?.filename ?? null);
+
+      if (target) {
+        await selectRun(target, false);
+        // Preload latest of the other run types so tabs stay populated
+        for (const rtype of ["backtest", "explore", "chain_backtest"]) {
+          if (rtype === "backtest" && state.lastBacktest) continue;
+          if (rtype === "explore" && state.lastExplore) continue;
+          if (rtype === "chain_backtest" && state.lastChain) continue;
+          const hit = runs.find((r) => r.run_type === rtype);
+          if (hit) {
+            try {
+              const loaded = await apiGet(`/api/runs/${encodeURIComponent(hit.filename)}`);
+              if (loaded.run_type === "backtest") state.lastBacktest = loaded;
+              if (loaded.run_type === "explore") state.lastExplore = loaded;
+              if (loaded.run_type === "chain_backtest") state.lastChain = loaded;
+            } catch (_) { /* ignore */ }
+          }
+        }
+        updateTabBar();
+      } else {
+        state.currentFilename = null;
+        state.currentRun = null;
+        render();
+      }
+    } catch (err) {
+      showToast(`Runs load error: ${err.message}`, true);
+      render();
+    }
+  }
+
+  function renderRunDropdown() {
+    const sel = $("runSelect");
+    if (!state.runs.length) {
+      sel.innerHTML = `<option value="">No saved runs in runs/</option>`;
+      return;
+    }
+    const ch = state.runs.filter((r) => r.run_type === "chain_backtest");
+    const bt = state.runs.filter((r) => r.run_type === "backtest");
+    const ex = state.runs.filter((r) => r.run_type === "explore");
+    const other = state.runs.filter((r) => !["backtest", "explore", "chain_backtest"].includes(r.run_type));
+    const optHtml = (r) => {
+      const tag = r.provider === "offline_heuristic" ? "[OFFLINE]" : `[${r.provider}]`;
+      return `<option value="${esc(r.filename)}">${esc(tag)} ${esc(truncate(r.title, 44))} · ${esc(shortTime(r.timestamp))}</option>`;
+    };
+    let html = "";
+    if (ch.length) html += `<optgroup label="Chain Backtests 2021→2026 (${ch.length})">${ch.map(optHtml).join("")}</optgroup>`;
+    if (bt.length) html += `<optgroup label="Backtest Runs (${bt.length})">${bt.map(optHtml).join("")}</optgroup>`;
+    if (ex.length) html += `<optgroup label="Explore Trees (${ex.length})">${ex.map(optHtml).join("")}</optgroup>`;
+    if (other.length) html += `<optgroup label="Other Runs (${other.length})">${other.map(optHtml).join("")}</optgroup>`;
+    sel.innerHTML = html;
+    if (state.currentFilename) sel.value = state.currentFilename;
+  }
+
+  async function selectRun(filename, switchTab = true) {
+    if (!filename) return;
+    try {
+      const run = await apiGet(`/api/runs/${encodeURIComponent(filename)}`);
+      state.currentFilename = filename;
+      state.currentRun = run;
+      if (run.run_type === "backtest") {
+        state.lastBacktest = run;
+        const availableDomains = Object.keys(run.results || {});
+        if (availableDomains.length && !availableDomains.includes(state.btDomain)) {
+          state.btDomain = availableDomains[0];
+        }
+        if (switchTab) state.activeTab = "backtest";
+      } else if (run.run_type === "explore") {
+        state.lastExplore = run;
+        if (switchTab) state.activeTab = "forest";
+        state.forestZoom = 1;
+        state.forestPan = { x: 24, y: 24 };
+      } else if (run.run_type === "chain_backtest") {
+        state.lastChain = run;
+        const availableDomains = Object.keys(run.results || {});
+        if (availableDomains.length && !availableDomains.includes(state.lineageDomain)) {
+          state.lineageDomain = availableDomains[0];
+        }
+        if (switchTab) state.activeTab = "lineage";
+      }
+      closeDrawer();
+      $("runSelect").value = filename;
+      render();
+    } catch (err) {
+      showToast(`Failed to load run: ${err.message}`, true);
+    }
+  }
+
+  // ── Rendering Dispatch ──────────────────────────────────────────────
+  function updateTabBar() {
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+    });
+    const bt = getActiveBacktest();
+    const btCount = bt ? Object.values(bt.results || {}).reduce((s, r) => s + (r.candidates?.length || 0), 0) : 0;
+    const ex = getActiveExplore();
+    const deadCount = getAllDeadEndItems().length;
+    const paretoCount = ["math", "sql"].reduce((s, d) => {
+      const ds = state.datasets[d];
+      return s + (ds ? (ds.candidates || []).filter((c) => c.entry_type === "real_model_milestone").length : 0);
+    }, 0);
+
+    $("tabCountBacktest").textContent = btCount;
+    $("tabCountForest").textContent = ex ? (ex.trees?.length || 0) : 0;
+    $("tabCountDeadends").textContent = deadCount;
+    $("tabCountPareto").textContent = paretoCount;
+    const linCount = ["math", "sql"].reduce((s, d) => s + (state.lineages[d]?.nodes?.length || 0), 0);
+    $("tabCountLineage").textContent = linCount;
+
+    const meta = $("tabbarMeta");
+    if (state.currentRun) {
+      const r = state.currentRun;
+      meta.innerHTML = `<span class="badge ${r.provider === "offline_heuristic" ? "amber" : "emerald"}">${esc(r.provider || "unknown")}</span>`
+        + (r.model_used ? `<span>${esc(r.model_used)}</span>` : "")
+        + `<span class="muted">· ${esc(r.run_id || state.currentFilename)}</span>`;
+    } else {
+      meta.textContent = "Zero external CDNs · Live datasets ready";
+    }
+  }
+
+  function render() {
+    updateTabBar();
+    const main = $("mainPane");
+    main.classList.toggle("forest-mode", state.activeTab === "forest" && Boolean(getActiveExplore()));
+
+    if (state.activeTab === "backtest") renderBacktestLab(main);
+    else if (state.activeTab === "forest") renderForestView(main);
+    else if (state.activeTab === "deadends") renderDeadEndLedger(main);
+    else if (state.activeTab === "pareto") renderParetoExplorer(main);
+    else if (state.activeTab === "lineage") renderLineageTimeline(main);
+  }
+
+  // ── Empty State ─────────────────────────────────────────────────────
+  function renderEmptyState(container, title, subtitle) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" style="opacity:.85;">
+          <circle cx="12" cy="4.5" r="2.3" stroke="#10b981" stroke-width="1.6"/>
+          <circle cx="6" cy="13" r="2.1" stroke="#6366f1" stroke-width="1.6"/>
+          <circle cx="18" cy="13" r="2.1" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 1.5"/>
+          <circle cx="3.8" cy="19.5" r="1.8" fill="#10b981"/>
+          <circle cx="9.2" cy="19.5" r="1.8" stroke="#38bdf8" stroke-width="1.5"/>
+          <path d="M10.5 6.4L7.3 11.1M13.5 6.4L16.7 11.1M5.2 14.9L4.3 17.7M6.7 14.9L8.4 17.7" stroke="#475569" stroke-width="1.4"/>
+        </svg>
+        <h2>${esc(title)}</h2>
+        <p>${esc(subtitle)}</p>
+        <div class="code-block">python run_backtest.py --domain all --mode both --provider auto<br>python run_backtest.py --explore "Best Text-to-SQL model with &lt;=3B params" --max-depth 2 --branch-factor 3 --seed-top 2 --provider auto</div>
+        <div class="empty-actions">
+          <button class="btn btn-emerald" id="emptyOfflineBt">Quick Offline Smoke Backtest</button>
+          <button class="btn" id="emptyOpenBt">New Backtest…</button>
+          <button class="btn btn-primary" id="emptyOpenEx">New Explore Tree…</button>
+          <button class="btn" id="emptyGoPareto">Browse Pareto Explorer</button>
+        </div>
+      </div>
+    `;
+    $("emptyOfflineBt")?.addEventListener("click", quickOfflineBacktest);
+    $("emptyOpenBt")?.addEventListener("click", () => openModal("backtestModal"));
+    $("emptyOpenEx")?.addEventListener("click", () => openModal("exploreModal"));
+    $("emptyGoPareto")?.addEventListener("click", () => { state.activeTab = "pareto"; render(); });
+  }
+
+  async function quickOfflineBacktest() {
+    const btn = $("emptyOfflineBt");
+    if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Running…`; }
+    try {
+      const res = await apiPost("/api/run/backtest", { domain: "all", mode: "both", provider: "offline" });
+      showToast(`Saved ${res.filename}`);
+      await loadRuns(res.filename);
+    } catch (err) {
+      showToast(`Failed: ${err.message}`, true);
+      if (btn) { btn.disabled = false; btn.textContent = "Quick Offline Smoke Backtest"; }
+    }
+  }
+
+  // ── VIEW 1: Backtest Lab ────────────────────────────────────────────
+  function renderBacktestLab(container) {
+    const bt = getActiveBacktest();
+    if (!bt || !bt.results || !Object.keys(bt.results).length) {
+      renderEmptyState(
+        container,
+        "No Backtest Runs Loaded",
+        "Run a comparative blinded vs. unblinded historical backtest to measure AUC, Recall@K, False-Prune Rate, Dead-End Pass Rate, and Hindsight Leak Gap."
+      );
+      return;
+    }
+    const domains = Object.keys(bt.results);
+    if (!domains.includes(state.btDomain)) state.btDomain = domains[0];
+    const domKey = state.btDomain;
+    const domRes = bt.results[domKey];
+    const bRaw = domRes.baselines || {};
+    const baselines = {
+      random: normalizeBaseline(bRaw.random),
+      flat_single_llm_blinded: normalizeBaseline(bRaw.flat_single_llm_blinded),
+      flat_single_llm_unblinded: normalizeBaseline(bRaw.flat_single_llm_unblinded),
+      sidr_rsi_blinded: normalizeBaseline(bRaw.sidr_rsi_blinded),
+      sidr_rsi_unblinded: normalizeBaseline(bRaw.sidr_rsi_unblinded),
+    };
+    const gap = domRes.hindsight_leak_gap || {};
+    const sidrB = baselines.sidr_rsi_blinded;
+    const flatB = baselines.flat_single_llm_blinded;
+    const aucDeltaVsFlat = (isNum(sidrB.pairwise_auc) && isNum(flatB.pairwise_auc))
+      ? sidrB.pairwise_auc - flatB.pairwise_auc : null;
+    const sidrAucGap = isNum(gap.sidr_auc_gap)
+      ? gap.sidr_auc_gap
+      : (isNum(baselines.sidr_rsi_unblinded.pairwise_auc) && isNum(sidrB.pairwise_auc)
+        ? baselines.sidr_rsi_unblinded.pairwise_auc - sidrB.pairwise_auc : null);
+    const sidrRecGap = isNum(gap.sidr_recall_gap)
+      ? gap.sidr_recall_gap
+      : (isNum(baselines.sidr_rsi_unblinded.recall_at_k) && isNum(sidrB.recall_at_k)
+        ? baselines.sidr_rsi_unblinded.recall_at_k - sidrB.recall_at_k : null);
+    const flatAucGap = isNum(gap.flat_auc_gap) ? gap.flat_auc_gap : null;
+    const flatRecGap = isNum(gap.flat_recall_gap) ? gap.flat_recall_gap : null;
+
+    const isOffline = String(bt.provider || "").includes("offline");
+    const offlineBanner = isOffline ? `
+      <div class="banner">
+        <strong>OFFLINE HEURISTIC RUN</strong> — This backtest used deterministic heuristic scoring (<span class="mono">provider=offline_heuristic</span>) for pipeline smoke testing. Launch a live LLM run via <strong>New Backtest</strong> for real model evaluation.
+      </div>` : "";
+
+    const domainToggleHtml = domains.map((d) => {
+      const label = d === "math" ? "Math ≤7B (GSM8K)" : d === "sql" ? "Text-to-SQL ≤7B (BIRD)" : d.toUpperCase();
+      return `<button class="seg-btn ${d === domKey ? "active" : ""}" data-bt-domain="${esc(d)}">${esc(label)}</button>`;
+    }).join("");
+
+    const metricPills = [
+      { k: "pairwise_auc", l: "Pairwise AUC ↑" },
+      { k: "recall_at_k", l: "Recall@K ↑" },
+      { k: "precision_at_k", l: "Precision@K ↑" },
+      { k: "dead_end_pass_rate", l: "Dead-End Pass ↓" },
+      { k: "false_prune_rate", l: "False-Prune ↓" },
+    ].map((p) => `<button class="seg-btn ${state.btChartMetric === p.k ? "active" : ""}" data-bt-metric="${p.k}">${p.l}</button>`).join("");
+
+    // Merge candidates with dataset metadata if needed
+    const dsCands = (state.datasets[domKey]?.candidates || []);
+    const dsById = Object.fromEntries(dsCands.map((c) => [c.id, c]));
+    const candidates = (domRes.candidates || dsCands).map((c) => ({ ...(dsById[c.id] || {}), ...c }));
+
+    const usage = domRes.usage || bt.usage || {};
+    const usageStr = (usage.calls || usage.total_tokens)
+      ? `${usage.calls ?? 0} calls · ${(usage.total_tokens ?? 0).toLocaleString()} tok`
+      : "";
+
+    container.innerHTML = `
+      <div class="section-head">
+        <div>
+          <h1 class="section-title">${esc(domRes.title || `Backtest · ${domKey}`)}</h1>
+          <p class="section-sub">
+            Primary: <span class="mono">${esc(domRes.primary_metric || "score")}</span>
+            · Size limit: <span class="mono">≤${esc(domRes.size_limit_b ?? 7)}B</span>
+            (strict small <span class="mono">≤${esc(domRes.strict_small_limit_b ?? 3.5)}B</span>)
+            ${usageStr ? ` · <span class="mono">${esc(usageStr)}</span>` : ""}
+          </p>
+        </div>
+        <div class="segmented">${domainToggleHtml}</div>
+      </div>
+
+      ${offlineBanner}
+
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--accent:var(--emerald);">
+          <div class="kpi-label"><span>Sidr-RSI Blinded AUC</span><span class="badge emerald">HEADLINE</span></div>
+          <div class="kpi-value">${fmt(sidrB.pairwise_auc, 3)}</div>
+          <div class="kpi-foot">${isNum(aucDeltaVsFlat) ? `vs Flat Blinded: <span style="color:${aucDeltaVsFlat >= 0 ? "#34d399" : "#f87171"}">${fmtSigned(aucDeltaVsFlat, 3)}</span>` : `Random: ${fmt(baselines.random.pairwise_auc, 3)}`}</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--cyan);">
+          <div class="kpi-label"><span>Recall@K (Blinded)</span><span class="mono">K=${esc(sidrB.k ?? "—")}</span></div>
+          <div class="kpi-value">${fmtPct(sidrB.recall_at_k, 1)}</div>
+          <div class="kpi-foot">Precision@K: ${fmtPct(sidrB.precision_at_k, 1)} · Regret: ${isNum(sidrB.pareto_regret) ? `${sidrB.pareto_regret.toFixed(1)} pts` : "—"}</div>
+        </div>
+        <div class="kpi-card" style="--accent:${isNum(sidrB.false_prune_rate) && sidrB.false_prune_rate > 0.25 ? "var(--crimson)" : "var(--emerald)"};">
+          <div class="kpi-label"><span>False-Prune Rate ↓</span><span>TARGETS</span></div>
+          <div class="kpi-value" style="color:${isNum(sidrB.false_prune_rate) && sidrB.false_prune_rate > 0.25 ? "#f87171" : "var(--text-primary)"}">${fmtPct(sidrB.false_prune_rate, 1)}</div>
+          <div class="kpi-foot">Real breakthroughs wrongly pruned</div>
+        </div>
+        <div class="kpi-card" style="--accent:${isNum(sidrB.dead_end_pass_rate) && sidrB.dead_end_pass_rate > 0.2 ? "var(--crimson)" : "var(--emerald)"};">
+          <div class="kpi-label"><span>Dead-End Pass Rate ↓</span><span>CONTROLS</span></div>
+          <div class="kpi-value" style="color:${isNum(sidrB.dead_end_pass_rate) && sidrB.dead_end_pass_rate > 0.2 ? "#f87171" : "var(--text-primary)"}">${fmtPct(sidrB.dead_end_pass_rate, 1)}</div>
+          <div class="kpi-foot">Control dead ends wrongly kept</div>
+        </div>
+        <div class="kpi-card" style="--accent:${isNum(sidrAucGap) && Math.abs(sidrAucGap) > 0.05 ? "var(--amber)" : "var(--indigo)"};">
+          <div class="kpi-label"><span>Hindsight Leak Gap</span><span class="badge amber">U − B</span></div>
+          <div class="kpi-value" style="color:${isNum(sidrAucGap) && sidrAucGap > 0.05 ? "#fbbf24" : "var(--text-primary)"}">${fmtSigned(sidrAucGap, 3)}</div>
+          <div class="kpi-foot">Recall gap: ${fmtSigned(sidrRecGap, 3)} · Flat AUC gap: ${fmtSigned(flatAucGap, 3)}</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">5-Way Method Comparison</span>
+            <div class="segmented">${metricPills}</div>
+          </div>
+          <div class="panel-body" id="comparisonChartWrap" style="padding:10px 14px 12px;">
+            ${buildComparisonBarSvg(baselines, state.btChartMetric)}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Hindsight Contamination Audit</span>
+            <span class="badge amber">Blinded → Unblinded</span>
+          </div>
+          <div class="panel-body" id="leakChartWrap" style="padding:10px 14px 12px;">
+            ${buildHindsightLeakSvg(baselines, { sidrAucGap, sidrRecGap, flatAucGap, flatRecGap })}
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Candidate Ranking &amp; Council Audit (${candidates.length})</span>
+          <div class="table-toolbar">
+            <div class="segmented">
+              ${[
+                { k: "all", l: "All" },
+                { k: "real", l: "Milestones" },
+                { k: "pareto", l: "Pareto" },
+                { k: "dead", l: "Controls" },
+              ].map((f) => `<button class="seg-btn ${state.btFilter === f.k ? "active" : ""}" data-bt-filter="${f.k}">${f.l}</button>`).join("")}
+            </div>
+            <input type="text" class="search-input" id="btSearchInput" placeholder="Filter candidate name, ID, tier…" value="${esc(state.btSearch)}">
+          </div>
+        </div>
+        <div class="table-wrap" id="btTableWrap"></div>
+      </div>
+    `;
+
+    // Wire events
+    container.querySelectorAll("[data-bt-domain]").forEach((btn) =>
+      btn.addEventListener("click", () => { state.btDomain = btn.dataset.btDomain; render(); })
+    );
+    container.querySelectorAll("[data-bt-metric]").forEach((btn) =>
+      btn.addEventListener("click", () => { state.btChartMetric = btn.dataset.btMetric; render(); })
+    );
+    container.querySelectorAll("[data-bt-filter]").forEach((btn) =>
+      btn.addEventListener("click", () => { state.btFilter = btn.dataset.btFilter; renderBacktestTable(candidates, domRes, baselines); })
+    );
+    $("btSearchInput").addEventListener("input", (e) => {
+      state.btSearch = e.target.value;
+      renderBacktestTable(candidates, domRes, baselines);
+    });
+
+    // Attach SVG bar hover tooltips
+    container.querySelectorAll("[data-bar-tip]").forEach((el) => {
+      el.addEventListener("mousemove", (evt) => showTooltip(evt, el.dataset.barTip));
+      el.addEventListener("mouseleave", hideTooltip);
+    });
+
+    renderBacktestTable(candidates, domRes, baselines);
+  }
+
+  function buildComparisonBarSvg(baselines, metric) {
+    const methods = [
+      { key: "random", label: "Random", sub: "200 trials", color: "#475569" },
+      { key: "flat_single_llm_blinded", label: "Flat", sub: "Blinded", color: "#38bdf8" },
+      { key: "flat_single_llm_unblinded", label: "Flat", sub: "Unblinded", color: "#0284c7" },
+      { key: "sidr_rsi_blinded", label: "Sidr-RSI", sub: "Blinded", color: "#10b981" },
+      { key: "sidr_rsi_unblinded", label: "Sidr-RSI", sub: "Unblinded", color: "#6366f1" },
+    ];
+    const lowerBetter = metric === "dead_end_pass_rate" || metric === "false_prune_rate";
+    const W = 640, H = 228, padL = 46, padR = 16, padT = 24, padB = 52;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const slotW = plotW / methods.length;
+    const barW = Math.min(58, slotW * 0.62);
+
+    const grids = [0, 0.25, 0.5, 0.75, 1.0].map((t) => {
+      const y = padT + plotH * (1 - t);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2738" stroke-width="1"/>
+              <text x="${padL - 8}" y="${y + 3.5}" text-anchor="end" fill="#626e86" font-family="var(--font-mono)" font-size="10">${t.toFixed(2)}</text>`;
+    }).join("");
+
+    const bars = methods.map((m, i) => {
+      const val = baselines[m.key]?.[metric];
+      const cx = padL + slotW * i + slotW / 2;
+      const bx = cx - barW / 2;
+      const hasVal = isNum(val);
+      const clamped = hasVal ? Math.max(0, Math.min(1, val)) : 0;
+      const bh = clamped * plotH;
+      const by = padT + plotH - bh;
+      const tip = esc(`<div class="tooltip-title">${m.label} · ${m.sub}</div>`
+        + `<div class="tooltip-row"><span>${metric}</span><strong>${hasVal ? val.toFixed(3) : "n/a"}</strong></div>`
+        + `<div class="tooltip-row"><span>AUC</span><span>${fmt(baselines[m.key]?.pairwise_auc, 3)}</span></div>`
+        + `<div class="tooltip-row"><span>Recall@K</span><span>${fmtPct(baselines[m.key]?.recall_at_k, 1)}</span></div>`
+        + `<div class="tooltip-row"><span>False-Prune</span><span>${fmtPct(baselines[m.key]?.false_prune_rate, 1)}</span></div>`
+        + `<div class="tooltip-row"><span>Dead-End Pass</span><span>${fmtPct(baselines[m.key]?.dead_end_pass_rate, 1)}</span></div>`);
+      return `
+        <g data-bar-tip="${tip}" style="cursor:pointer;">
+          <rect x="${bx}" y="${padT}" width="${barW}" height="${plotH}" rx="3" fill="rgba(255,255,255,0.015)"/>
+          ${hasVal ? `
+            <rect x="${bx}" y="${by}" width="${barW}" height="${Math.max(2, bh)}" rx="3" fill="${m.color}" fill-opacity="0.88"/>
+            <text x="${cx}" y="${Math.max(13, by - 6)}" text-anchor="middle" fill="#e8ecf5" font-family="var(--font-mono)" font-size="11" font-weight="600">${val.toFixed(3)}</text>
+          ` : `
+            <line x1="${bx + 6}" y1="${padT + plotH - 1}" x2="${bx + barW - 6}" y2="${padT + plotH - 1}" stroke="#334155" stroke-width="2" stroke-dasharray="3 3"/>
+            <text x="${cx}" y="${padT + plotH - 8}" text-anchor="middle" fill="#626e86" font-family="var(--font-mono)" font-size="10">n/a</text>
+          `}
+          <text x="${cx}" y="${H - 28}" text-anchor="middle" fill="#cbd5e1" font-family="var(--font-sans)" font-size="11" font-weight="600">${m.label}</text>
+          <text x="${cx}" y="${H - 13}" text-anchor="middle" fill="#626e86" font-family="var(--font-mono)" font-size="9.5">${m.sub}</text>
+        </g>
+      `;
+    }).join("");
+
+    const note = lowerBetter ? "Lower is better (0.00 = zero errors)" : "Higher is better (1.00 = oracle ranking)";
+    return `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:245px;">
+        ${grids}
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#313d54" stroke-width="1.2"/>
+        ${bars}
+      </svg>
+      <div class="muted mono" style="font-size:10px;text-align:right;margin-top:2px;">${note}</div>
+    `;
+  }
+
+  function buildHindsightLeakSvg(baselines, gaps) {
+    const rows = [
+      { label: "Sidr-RSI · AUC", b: baselines.sidr_rsi_blinded.pairwise_auc, u: baselines.sidr_rsi_unblinded.pairwise_auc, gap: gaps.sidrAucGap },
+      { label: "Flat LLM · AUC", b: baselines.flat_single_llm_blinded.pairwise_auc, u: baselines.flat_single_llm_unblinded.pairwise_auc, gap: gaps.flatAucGap },
+      { label: "Sidr-RSI · Recall@K", b: baselines.sidr_rsi_blinded.recall_at_k, u: baselines.sidr_rsi_unblinded.recall_at_k, gap: gaps.sidrRecGap },
+      { label: "Flat LLM · Recall@K", b: baselines.flat_single_llm_blinded.recall_at_k, u: baselines.flat_single_llm_unblinded.recall_at_k, gap: gaps.flatRecGap },
+    ];
+    const W = 420, H = 198, padL = 132, padR = 58, padT = 18, padB = 34;
+    const plotW = W - padL - padR;
+    const xOf = (v) => padL + Math.max(0, Math.min(1, v)) * plotW;
+
+    const axis = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const x = xOf(t);
+      return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="#1f2738" stroke-width="1"/>
+              <text x="${x}" y="${H - padB + 15}" text-anchor="middle" fill="#626e86" font-family="var(--font-mono)" font-size="9.5">${t.toFixed(2)}</text>`;
+    }).join("");
+
+    const tracks = rows.map((r, i) => {
+      const y = padT + 22 + i * 36;
+      const hasBoth = isNum(r.b) && isNum(r.u);
+      const delta = hasBoth ? r.u - r.b : r.gap;
+      const dColor = isNum(delta) && delta > 0.05 ? "#fbbf24" : (isNum(delta) && delta < -0.05 ? "#38bdf8" : "#98a4bc");
+      return `
+        <text x="${padL - 10}" y="${y + 4}" text-anchor="end" fill="#cbd5e1" font-family="var(--font-mono)" font-size="10.5">${r.label}</text>
+        <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1a2130" stroke-width="3" stroke-linecap="round"/>
+        ${hasBoth ? `<line x1="${xOf(r.b)}" y1="${y}" x2="${xOf(r.u)}" y2="${y}" stroke="${dColor}" stroke-width="2.5" opacity="0.85"/>` : ""}
+        ${isNum(r.b) ? `<circle cx="${xOf(r.b)}" cy="${y}" r="5.5" fill="#10b981" stroke="#080a0e" stroke-width="1.5"/>` : ""}
+        ${isNum(r.u) ? `<circle cx="${xOf(r.u)}" cy="${y}" r="5.5" fill="#6366f1" stroke="#080a0e" stroke-width="1.5"/>` : ""}
+        <text x="${W - padR + 8}" y="${y + 4}" fill="${dColor}" font-family="var(--font-mono)" font-size="10.5" font-weight="600">${fmtSigned(delta, 3)}</text>
+      `;
+    }).join("");
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:210px;">
+        ${axis}
+        ${tracks}
+      </svg>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">
+        <span><span class="legend-dot" style="background:#10b981;"></span>Blinded &nbsp; <span class="legend-dot" style="background:#6366f1;"></span>Unblinded</span>
+        <span>Gap &gt; 0 suggests memorization / hindsight lift</span>
+      </div>
+    `;
+  }
+
+  function renderBacktestTable(candidates, domRes, baselines) {
+    const wrap = $("btTableWrap");
+    if (!wrap) return;
+    const primaryKey = domRes.primary_metric;
+    const secondaryKey = domRes.secondary_metric;
+    const q = state.btSearch.trim().toLowerCase();
+    const sidrTop = new Set(baselines.sidr_rsi_blinded.top_k_ids || []);
+    const sidrPruned = new Set(baselines.sidr_rsi_blinded.pruned_ids || []);
+
+    let rows = candidates.map((c) => {
+      const evB = getCandidateEval(c, domRes, "sidr_rsi_blinded");
+      const evU = getCandidateEval(c, domRes, "sidr_rsi_unblinded");
+      const vb = evalConsensusV(evB);
+      const vu = evalConsensusV(evU);
+      const isControl = c.entry_type === "control_dead_end";
+      const kept = sidrTop.size ? sidrTop.has(c.id) : (evB?.kept ?? evB?.passed ?? null);
+      const pruned = sidrPruned.size ? sidrPruned.has(c.id) : (evB?.pruned ?? (evB?.killed ? true : null));
+      return { c, evB, evU, vb, vu, isControl, kept, pruned };
+    });
+
+    if (state.btFilter === "real") rows = rows.filter((r) => !r.isControl);
+    else if (state.btFilter === "pareto") rows = rows.filter((r) => r.c.is_pareto_target);
+    else if (state.btFilter === "dead") rows = rows.filter((r) => r.isControl);
+
+    if (q) {
+      rows = rows.filter((r) =>
+        `${r.c.id} ${r.c.name} ${r.c.tier_label || ""}`.toLowerCase().includes(q)
+      );
+    }
+
+    const { key, dir } = state.btSort;
+    const mul = dir === "asc" ? 1 : -1;
+    rows.sort((a, b) => {
+      const getVal = (r) => {
+        if (key === "sidr_blinded_v") return isNum(r.vb) ? r.vb : -999;
+        if (key === "sidr_unblinded_v") return isNum(r.vu) ? r.vu : -999;
+        if (key === "params_b") return isNum(r.c.params_b) ? r.c.params_b : 999;
+        if (key === "primary") return isNum(candPrimaryScore(r.c, primaryKey)) ? candPrimaryScore(r.c, primaryKey) : -999;
+        return r.c.id;
+      };
+      const av = getVal(a), bv = getVal(b);
+      if (typeof av === "string") return av.localeCompare(bv) * mul;
+      return (av - bv) * mul;
+    });
+
+    const arrow = (k) => (state.btSort.key === k ? (state.btSort.dir === "asc" ? " ▲" : " ▼") : "");
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ID</th>
+            <th>Candidate</th>
+            <th>Type</th>
+            <th class="right sortable" data-sort="params_b">Params${arrow("params_b")}</th>
+            <th class="right sortable" data-sort="primary">${esc(primaryKey)}${arrow("primary")}</th>
+            <th class="right">${esc(secondaryKey || "sec")}</th>
+            <th class="right sortable" data-sort="sidr_blinded_v">Blinded V${arrow("sidr_blinded_v")}</th>
+            <th class="right sortable" data-sort="sidr_unblinded_v">Unblinded V${arrow("sidr_unblinded_v")}</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.length ? rows.map((r, i) => {
+            const c = r.c;
+            const typeBadge = r.isControl
+              ? `<span class="badge crimson">CONTROL DEAD</span>`
+              : c.is_pareto_target
+                ? `<span class="badge emerald">PARETO TARGET</span>`
+                : c.is_breakthrough
+                  ? `<span class="badge cyan">BREAKTHROUGH</span>`
+                  : `<span class="badge">MILESTONE</span>`;
+            let verdict = `<span class="muted mono">—</span>`;
+            if (r.isControl && r.kept === true) verdict = `<span class="badge crimson">LEAKED ✗</span>`;
+            else if (r.isControl && (r.pruned === true || r.kept === false)) verdict = `<span class="badge emerald">KILLED ✓</span>`;
+            else if (c.is_pareto_target && r.kept === true) verdict = `<span class="badge emerald">KEPT ✓</span>`;
+            else if (c.is_pareto_target && (r.pruned === true || r.kept === false)) verdict = `<span class="badge amber">FALSE PRUNE</span>`;
+            else if (r.kept === true) verdict = `<span class="badge indigo">TOP-K</span>`;
+            else if (r.pruned === true) verdict = `<span class="badge">PRUNED</span>`;
+
+            const rowKey = `bt:${state.btDomain}:${c.id}`;
+            return `
+              <tr class="clickable ${state.selectedKey === rowKey ? "selected" : ""}" data-cand-id="${esc(c.id)}">
+                <td class="mono muted">${i + 1}</td>
+                <td class="mono" style="color:var(--text-secondary);">${esc(c.id)}</td>
+                <td>
+                  <div class="row-name">${esc(c.name)}</div>
+                  <div class="row-sub">${esc(c.tier_label || "")}${c.year ? ` · ${esc(c.year)}` : ""}</div>
+                </td>
+                <td>${typeBadge}</td>
+                <td class="right mono">${isNum(c.params_b) ? `${c.params_b.toFixed(1)}B` : "—"}</td>
+                <td class="right mono">${r.isControl ? `<span class="muted">null</span>` : fmtScore(candPrimaryScore(c, primaryKey), 1)}</td>
+                <td class="right mono muted">${r.isControl ? "null" : fmtScore(candSecondaryScore(c, secondaryKey), 1)}</td>
+                <td class="right mono" style="font-weight:600;color:${isNum(r.vb) ? (r.vb >= 6 ? "#34d399" : r.vb < 4.5 ? "#f87171" : "#e8ecf5") : "var(--text-muted)"}">${fmt(r.vb, 2)}</td>
+                <td class="right mono muted">${fmt(r.vu, 2)}</td>
+                <td>${verdict}</td>
+              </tr>
+            `;
+          }).join("") : `<tr><td colspan="10" class="muted" style="text-align:center;padding:24px;">No candidates match the current filter.</td></tr>`}
+        </tbody>
+      </table>
+    `;
+
+    wrap.querySelectorAll("[data-sort]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const k = th.dataset.sort;
+        if (state.btSort.key === k) state.btSort.dir = state.btSort.dir === "asc" ? "desc" : "asc";
+        else state.btSort = { key: k, dir: k === "params_b" ? "asc" : "desc" };
+        renderBacktestTable(candidates, domRes, baselines);
+      });
+    });
+
+    wrap.querySelectorAll("tbody tr[data-cand-id]").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        const hit = rows.find((r) => r.c.id === tr.dataset.candId);
+        if (hit) openCandidateInspector(hit, domRes);
+      });
+    });
+  }
+
+  // ── Candidate Inspector Drawer ──────────────────────────────────────
+  function openCandidateInspector(row, domRes) {
+    const c = row.c;
+    state.selectedKey = `bt:${state.btDomain}:${c.id}`;
+    $("inspectorDrawer").classList.remove("hidden");
+    const isControl = c.entry_type === "control_dead_end";
+    $("drawerBadges").innerHTML = [
+      `<span class="badge mono">${esc(c.id)}</span>`,
+      isControl ? `<span class="badge crimson">CONTROL DEAD END</span>` : (c.is_pareto_target ? `<span class="badge emerald">PARETO TARGET</span>` : `<span class="badge cyan">REAL MILESTONE</span>`),
+      isNum(c.params_b) ? `<span class="badge">${c.params_b.toFixed(1)}B</span>` : "",
+    ].join("");
+    $("drawerTitle").textContent = c.name;
+
+    const votesB = normalizeVotes(row.evB?.votes ?? row.evB?.council_votes ?? row.evB?.role_votes);
+    const votesU = normalizeVotes(row.evU?.votes ?? row.evU?.council_votes ?? row.evU?.role_votes);
+    const activeVotes = state.drawerCardMode === "unblinded" ? (votesU.length ? votesU : votesB) : (votesB.length ? votesB : votesU);
+    const activeEv = state.drawerCardMode === "unblinded" ? (row.evU || row.evB) : (row.evB || row.evU);
+    const bd = computeConsensusBreakdown(activeVotes, activeEv?.mean_score, activeEv?.stdev_score ?? activeEv?.stdev, evalConsensusV(activeEv));
+
+    const pk = domRes.primary_metric, sk = domRes.secondary_metric;
+    const cardText = state.drawerCardMode === "unblinded" ? (c.unblinded_card || "—") : (c.blinded_card || "—");
+
+    $("drawerBody").innerHTML = `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Benchmark &amp; Profile</span><span class="muted">${esc(c.year || "")}</span></div>
+        <div class="kv-grid">
+          <div class="kv-box"><div class="kv-k">${esc(pk)}</div><div class="kv-v">${isControl ? "null (control)" : fmtScore(candPrimaryScore(c, pk), 1)}</div></div>
+          <div class="kv-box"><div class="kv-k">${esc(sk || "secondary")}</div><div class="kv-v">${isControl ? "null (control)" : fmtScore(candSecondaryScore(c, sk), 1)}</div></div>
+          <div class="kv-box"><div class="kv-k">Blinded V</div><div class="kv-v" style="color:var(--emerald);">${fmt(row.vb, 2)}</div></div>
+          <div class="kv-box"><div class="kv-k">Unblinded V</div><div class="kv-v" style="color:#818cf8;">${fmt(row.vu, 2)}</div></div>
+        </div>
+        ${isControl && c.failure_reason ? `<div class="banner" style="margin:10px 0 0;border-color:var(--crimson-border);background:var(--crimson-soft);color:#fca5a5;font-size:11.5px;"><strong>Failure Reason:</strong> ${esc(c.failure_reason)}</div>` : ""}
+        ${c.source_note ? `<div class="muted" style="font-size:10.5px;margin-top:8px;">Source: ${esc(c.source_note)}</div>` : ""}
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label">
+          <span>Evaluation Card (Anti-Leak Audit)</span>
+          <div class="segmented">
+            <button class="seg-btn ${state.drawerCardMode === "blinded" ? "active" : ""}" data-card-mode="blinded">Blinded</button>
+            <button class="seg-btn ${state.drawerCardMode === "unblinded" ? "active" : ""}" data-card-mode="unblinded">Unblinded</button>
+          </div>
+        </div>
+        <div class="card-text">${esc(cardText)}</div>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Consensus Formula</span><span class="mono">V = mean − 0.5·stdev</span></div>
+        ${buildConsensusMathHtml(bd)}
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label">
+          <span>5-Role Council Votes (${state.drawerCardMode})</span>
+          <span class="${bd.kills > 0 ? "badge crimson" : "badge emerald"}">${bd.kills} kill flag${bd.kills === 1 ? "" : "s"}</span>
+        </div>
+        ${activeVotes.length ? activeVotes.map(renderVoteCard).join("") : `<div class="muted" style="font-size:11.5px;">Individual council role votes were not included in this run JSON for candidate ${esc(c.id)}.</div>`}
+      </div>
+    `;
+
+    $("drawerBody").querySelectorAll("[data-card-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.drawerCardMode = btn.dataset.cardMode;
+        openCandidateInspector(row, domRes);
+      });
+    });
+    // Re-highlight table row
+    document.querySelectorAll("#btTableWrap tbody tr").forEach((tr) => {
+      tr.classList.toggle("selected", tr.dataset.candId === c.id);
+    });
+  }
+
+  function buildConsensusMathHtml(bd) {
+    if (!bd.scores.length && !isNum(bd.v)) {
+      return `<div class="formula-box muted">No numeric vote scores recorded.</div>`;
+    }
+    if (bd.scores.length) {
+      const m = bd.mean ?? 0, s = bd.stdev ?? 0, v = bd.v ?? (m - 0.5 * s);
+      return `
+        <div class="formula-box">
+          scores = [${bd.scores.map((x) => x.toFixed(1)).join(", ")}]<br>
+          mean   = ${m.toFixed(3)} · stdev = ${s.toFixed(3)}<br>
+          V      = ${m.toFixed(3)} − 0.5 × ${s.toFixed(3)} = <span class="formula-highlight">${v.toFixed(3)}</span>
+        </div>
+      `;
+    }
+    return `<div class="formula-box">consensus_v = <span class="formula-highlight">${fmt(bd.v, 3)}</span></div>`;
+  }
+
+  function renderVoteCard(v) {
+    const score = voteScore(v);
+    const kill = voteKill(v);
+    const role = voteRole(v);
+    const rationale = voteRationale(v);
+    const pct = isNum(score) ? Math.max(0, Math.min(100, score * 10)) : 0;
+    const barColor = kill ? "#ef4444" : (isNum(score) && score >= 7 ? "#10b981" : isNum(score) && score >= 5 ? "#f59e0b" : "#ef4444");
+    return `
+      <div class="vote-card ${kill ? "killed" : ""}">
+        <div class="vote-head">
+          <span class="vote-role">${esc(role)}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${kill ? `<span class="badge crimson">KILL VETO</span>` : ""}
+            <span class="vote-score" style="color:${barColor};">${isNum(score) ? score.toFixed(1) + "/10" : "—"}</span>
+          </div>
+        </div>
+        ${isNum(score) ? `<div class="vote-bar"><span style="width:${pct}%;background:${barColor};"></span></div>` : ""}
+        ${rationale ? `<div class="vote-rationale">${esc(rationale)}</div>` : ""}
+      </div>
+    `;
+  }
+
+  // ── VIEW 2: Recursive Tree Forest ───────────────────────────────────
+  const STATUS_STYLE = {
+    proposed:       { stroke: "#38bdf8", fill: "#0e1d2b", text: "#7dd3fc", label: "Proposed" },
+    council_passed: { stroke: "#10b981", fill: "#0d221c", text: "#34d399", label: "Council Passed" },
+    sim_tested:     { stroke: "#818cf8", fill: "#141830", text: "#a5b4fc", label: "Sim Tested" },
+    pruned:         { stroke: "#ef4444", fill: "#231115", text: "#f87171", label: "Pruned" },
+    seeded_child:   { stroke: "#6366f1", fill: "#161a38", text: "#c7d2fe", label: "Spawned Child Tree" },
+  };
+
+  function renderForestView(container) {
+    const ex = getActiveExplore();
+    if (!ex || !(ex.nodes?.length || ex.trees?.length)) {
+      renderEmptyState(
+        container,
+        "No Explore Tree Forest Loaded",
+        "Launch a Recursive Hypothesis-Tree exploration to watch top survivors spawn full child trees while dead ends are permanently pruned into the ledger."
+      );
+      return;
+    }
+
+    const nodes = ex.nodes || [];
+    const trees = ex.trees || [];
+    const deadCount = (ex.dead_ends || []).length;
+    const survivorCount = (ex.top_survivors || []).length;
+    const isOffline = String(ex.provider || "").includes("offline");
+
+    container.innerHTML = `
+      <div class="forest-bar">
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge indigo">RECURSIVE FOREST</span>
+            ${isOffline ? `<span class="badge amber">OFFLINE HEURISTIC</span>` : `<span class="badge emerald">${esc(ex.provider)}</span>`}
+            <span class="forest-goal">${esc(ex.goal || "Exploration Run")}</span>
+          </div>
+          <div class="forest-stats muted mono" style="font-size:10.5px;margin-top:4px;">
+            <span>Trees: <strong style="color:var(--text-primary);">${trees.length}</strong></span>
+            <span>· Nodes: <strong style="color:var(--text-primary);">${nodes.length}</strong></span>
+            <span>· Max Depth: <strong style="color:var(--text-primary);">${esc(ex.max_depth ?? "—")}</strong></span>
+            <span>· Branch k: <strong style="color:var(--text-primary);">${esc(ex.branch_factor ?? "—")}</strong></span>
+            <span>· Survivors: <strong style="color:#34d399;">${survivorCount}</strong></span>
+            <span>· Dead Ends: <strong style="color:#f87171;">${deadCount}</strong></span>
+          </div>
+        </div>
+        <div class="segmented">
+          ${[
+            { k: "all", l: "All" },
+            { k: "seeded_child", l: "Spawned" },
+            { k: "council_passed", l: "Passed" },
+            { k: "pruned", l: "Pruned" },
+          ].map((f) => `<button class="seg-btn ${state.forestFilter === f.k ? "active" : ""}" data-ff="${f.k}">${f.l}</button>`).join("")}
+        </div>
+      </div>
+      <div class="forest-canvas-wrap" id="forestCanvasWrap">
+        <svg id="forestSvg"></svg>
+        <div class="forest-controls">
+          <button class="btn btn-sm btn-icon" id="zoomOutBtn" title="Zoom out">−</button>
+          <span class="mono muted" id="zoomLabel" style="font-size:10.5px;min-width:44px;text-align:center;">100%</span>
+          <button class="btn btn-sm btn-icon" id="zoomInBtn" title="Zoom in">+</button>
+          <button class="btn btn-sm" id="zoomFitBtn">Fit</button>
+          <button class="btn btn-sm" id="zoomResetBtn">1:1</button>
+        </div>
+        <div class="forest-legend">
+          ${Object.entries(STATUS_STYLE).map(([k, s]) => `<span><span class="legend-dot" style="background:${s.stroke};"></span>${s.label}</span>`).join("")}
+          <span><span style="display:inline-block;width:16px;border-top:2px dashed #6366f1;vertical-align:middle;margin-right:4px;"></span>Spawns Child Tree</span>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-ff]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.forestFilter = btn.dataset.ff;
+        drawForestSvg(ex);
+        container.querySelectorAll("[data-ff]").forEach((b) => b.classList.toggle("active", b.dataset.ff === state.forestFilter));
+      });
+    });
+
+    const layoutInfo = drawForestSvg(ex);
+    wireForestPanZoom(layoutInfo);
+  }
+
+  function layoutForest(ex) {
+    const rawNodes = ex.nodes || [];
+    const nodeById = new Map();
+    rawNodes.forEach((n) => nodeById.set(n.node_id || n.id, n));
+
+    // Group trees cleanly
+    const treeMap = new Map();
+    (ex.trees || []).forEach((t, idx) => {
+      const tid = t.tree_id || t.id || `tree-${idx}`;
+      treeMap.set(tid, {
+        tree_id: tid,
+        depth_level: t.depth_level ?? t.depth ?? 0,
+        parent_node_id: t.parent_node_id || null,
+        title: t.title || t.root_goal || tid,
+        root_node_id: t.root_node_id || null,
+        nodes: [],
+      });
+    });
+
+    rawNodes.forEach((n) => {
+      const tid = n.tree_id || "tree-0";
+      if (!treeMap.has(tid)) {
+        treeMap.set(tid, {
+          tree_id: tid,
+          depth_level: n.depth_level ?? n.depth ?? 0,
+          parent_node_id: null,
+          title: tid,
+          root_node_id: null,
+          nodes: [],
+        });
+      }
+      treeMap.get(tid).nodes.push(n);
+    });
+
+    // Organize trees into depth columns
+    const byDepth = new Map();
+    treeMap.forEach((t) => {
+      const d = Number(t.depth_level) || 0;
+      if (!byDepth.has(d)) byDepth.set(d, []);
+      byDepth.get(d).push(t);
+    });
+
+    const NODE_W = 204, NODE_H = 74, NODE_GAP_X = 28, NODE_GAP_Y = 38;
+    const TREE_PAD_X = 24, TREE_PAD_TOP = 38, TREE_PAD_BOT = 22;
+    const COL_GAP = 92, TREE_GAP_Y = 34;
+
+    const positions = new Map();
+    const treeBoxes = [];
+    const intraEdges = [];
+    const spawnEdges = [];
+
+    const depths = Array.from(byDepth.keys()).sort((a, b) => a - b);
+    let curX = 32;
+    let totalH = 0;
+
+    depths.forEach((depth) => {
+      const list = byDepth.get(depth);
+      let curY = 28;
+      let maxTreeW = 0;
+
+      list.forEach((tree) => {
+        const idsInTree = new Set(tree.nodes.map((n) => n.node_id || n.id));
+        const children = new Map();
+        const roots = [];
+
+        tree.nodes.forEach((n) => {
+          const id = n.node_id || n.id;
+          const pid = n.parent_id || n.parent_node_id;
+          if (pid && idsInTree.has(pid)) {
+            if (!children.has(pid)) children.set(pid, []);
+            children.get(pid).push(n);
+          } else {
+            roots.push(n);
+          }
+        });
+
+        // Order within tree by intra-tree BFS depth
+        const levels = [];
+        const visited = new Set();
+        const q = roots.map((n) => ({ n, lvl: 0 }));
+        while (q.length) {
+          const { n, lvl } = q.shift();
+          const id = n.node_id || n.id;
+          if (visited.has(id)) continue;
+          visited.add(id);
+          if (!levels[lvl]) levels[lvl] = [];
+          levels[lvl].push(n);
+          (children.get(id) || []).forEach((ch) => q.push({ n: ch, lvl: lvl + 1 }));
+        }
+        // Any remaining orphans
+        tree.nodes.forEach((n) => {
+          const id = n.node_id || n.id;
+          if (!visited.has(id)) {
+            if (!levels[0]) levels[0] = [];
+            levels[0].push(n);
+          }
+        });
+
+        const maxCols = Math.max(1, ...levels.map((l) => l.length));
+        const innerW = maxCols * NODE_W + (maxCols - 1) * NODE_GAP_X;
+        const treeW = innerW + TREE_PAD_X * 2;
+        const treeH = TREE_PAD_TOP + levels.length * NODE_H + Math.max(0, levels.length - 1) * NODE_GAP_Y + TREE_PAD_BOT;
+
+        levels.forEach((lvlNodes, lvlIdx) => {
+          const rowW = lvlNodes.length * NODE_W + (lvlNodes.length - 1) * NODE_GAP_X;
+          const startX = curX + TREE_PAD_X + (innerW - rowW) / 2;
+          const y = curY + TREE_PAD_TOP + lvlIdx * (NODE_H + NODE_GAP_Y);
+          lvlNodes.forEach((n, idx) => {
+            const id = n.node_id || n.id;
+            positions.set(id, { x: startX + idx * (NODE_W + NODE_GAP_X), y, w: NODE_W, h: NODE_H, n });
+          });
+        });
+
+        const rootId = tree.root_node_id || (levels[0]?.[0] ? (levels[0][0].node_id || levels[0][0].id) : null);
+        treeBoxes.push({
+          tree_id: tree.tree_id,
+          title: tree.title,
+          depth_level: tree.depth_level,
+          parent_node_id: tree.parent_node_id,
+          root_node_id: rootId,
+          x: curX,
+          y: curY,
+          w: treeW,
+          h: treeH,
+        });
+
+        tree.nodes.forEach((n) => {
+          const id = n.node_id || n.id;
+          const pid = n.parent_id || n.parent_node_id;
+          if (pid && idsInTree.has(pid)) {
+            intraEdges.push({ from: pid, to: id });
+          }
+        });
+
+        if (tree.parent_node_id && rootId && nodeById.has(tree.parent_node_id)) {
+          spawnEdges.push({ from: tree.parent_node_id, to: rootId, tree_id: tree.tree_id });
+        }
+
+        curY += treeH + TREE_GAP_Y;
+        maxTreeW = Math.max(maxTreeW, treeW);
+      });
+
+      totalH = Math.max(totalH, curY + 20);
+      curX += maxTreeW + COL_GAP;
+    });
+
+    // Also link nodes that explicitly declare spawned_child_tree_id if spawnEdges missed any
+    const boxByTree = new Map(treeBoxes.map((b) => [b.tree_id, b]));
+    rawNodes.forEach((n) => {
+      const id = n.node_id || n.id;
+      const childTid = n.spawned_tree_id || n.child_tree_id || n.spawned_child_tree_id;
+      if (childTid && boxByTree.has(childTid)) {
+        const targetRoot = boxByTree.get(childTid).root_node_id;
+        if (targetRoot && !spawnEdges.some((e) => e.from === id && e.to === targetRoot)) {
+          spawnEdges.push({ from: id, to: targetRoot, tree_id: childTid });
+        }
+      }
+    });
+
+    return { positions, treeBoxes, intraEdges, spawnEdges, width: Math.max(600, curX), height: Math.max(400, totalH) };
+  }
+
+  function drawForestSvg(ex) {
+    const svg = $("forestSvg");
+    if (!svg) return null;
+    const layout = layoutForest(ex);
+    const { positions, treeBoxes, intraEdges, spawnEdges } = layout;
+
+    const defs = `
+      <defs>
+        <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+        <marker id="arrowSpawn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8"/>
+        </marker>
+      </defs>
+    `;
+
+    const frames = treeBoxes.map((b) => `
+      <g>
+        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="9"
+              fill="rgba(17, 22, 32, 0.58)" stroke="${b.depth_level > 0 ? "#3b4278" : "#253046"}"
+              stroke-width="1.2" ${b.depth_level > 0 ? 'stroke-dasharray="5 3"' : ""}/>
+        <text x="${b.x + 12}" y="${b.y + 19}" fill="${b.depth_level > 0 ? "#a5b4fc" : "#98a4bc"}"
+              font-family="var(--font-mono)" font-size="10.5" font-weight="600">
+          ${esc(b.tree_id)} · DEPTH ${b.depth_level}${b.parent_node_id ? ` · spawned from ${esc(b.parent_node_id)}` : " · ROOT TREE"}
+        </text>
+      </g>
+    `).join("");
+
+    const iEdges = intraEdges.map((e) => {
+      const a = positions.get(e.from), b = positions.get(e.to);
+      if (!a || !b) return "";
+      const x1 = a.x + a.w / 2, y1 = a.y + a.h;
+      const x2 = b.x + b.w / 2, y2 = b.y;
+      const my = (y1 + y2) / 2;
+      return `<path d="M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2 - 2}" fill="none" stroke="#3c4861" stroke-width="1.5" marker-end="url(#arrowSlate)"/>`;
+    }).join("");
+
+    const sEdges = spawnEdges.map((e) => {
+      const a = positions.get(e.from), b = positions.get(e.to);
+      if (!a || !b) return "";
+      const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+      const x2 = b.x, y2 = b.y + b.h / 2;
+      const cx = (x1 + x2) / 2;
+      return `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2 - 3} ${y2}" fill="none" stroke="#818cf8" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowSpawn)" opacity="0.9"/>`;
+    }).join("");
+
+    const filter = state.forestFilter;
+    const nodeEls = Array.from(positions.entries()).map(([id, p]) => {
+      const n = p.n;
+      const status = String(n.status || "proposed").toLowerCase();
+      const st = STATUS_STYLE[status] || STATUS_STYLE.proposed;
+      const vScore = n.consensus_v ?? n.v_score ?? null;
+      const dim = filter !== "all" && status !== filter ? 0.2 : 1;
+      const selected = state.selectedKey === `node:${id}`;
+      const isSeeded = status === "seeded_child";
+      const title = truncate(n.title || n.hypothesis || id, 28);
+      const sub = n.base_model ? truncate(n.base_model, 22) : (n.mechanism ? truncate(n.mechanism, 22) : "");
+      return `
+        <g class="node-g" data-node-id="${esc(id)}" style="opacity:${dim};">
+          ${isSeeded ? `<rect x="${p.x - 4}" y="${p.y - 4}" width="${p.w + 8}" height="${p.h + 8}" rx="10" fill="none" stroke="#6366f1" stroke-width="1.3" opacity="0.55"/>` : ""}
+          <rect class="node-box" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="7"
+                fill="${st.fill}" stroke="${selected ? "#f8fafc" : st.stroke}" stroke-width="${selected ? 2.2 : 1.4}"/>
+          <circle cx="${p.x + 12}" cy="${p.y + 15}" r="4" fill="${st.stroke}"/>
+          <text x="${p.x + 22}" y="${p.y + 18}" fill="${st.text}" font-family="var(--font-mono)" font-size="9.8" font-weight="600">${esc(id)}</text>
+          <text x="${p.x + p.w - 10}" y="${p.y + 18}" text-anchor="end" fill="#e8ecf5" font-family="var(--font-mono)" font-size="10" font-weight="700">${isNum(vScore) ? `V=${vScore.toFixed(2)}` : ""}</text>
+          <text x="${p.x + 11}" y="${p.y + 39}" fill="#e8ecf5" font-family="var(--font-sans)" font-size="11.5" font-weight="600">${esc(title)}</text>
+          <text x="${p.x + 11}" y="${p.y + 58}" fill="#8a96ad" font-family="var(--font-mono)" font-size="9.5">${esc(sub)}${isNum(n.params_b) ? ` · ${n.params_b}B` : ""}</text>
+          ${status === "pruned" ? `<text x="${p.x + p.w - 11}" y="${p.y + 58}" text-anchor="end" fill="#f87171" font-family="var(--font-mono)" font-size="9.5" font-weight="700">✕ KILLED</text>` : ""}
+          ${isSeeded ? `<text x="${p.x + p.w - 11}" y="${p.y + 58}" text-anchor="end" fill="#a5b4fc" font-family="var(--font-mono)" font-size="9.5" font-weight="700">↳ SPAWN</text>` : ""}
+        </g>
+      `;
+    }).join("");
+
+    svg.innerHTML = `${defs}<g id="forestViewport" transform="translate(${state.forestPan.x},${state.forestPan.y}) scale(${state.forestZoom})">${frames}${iEdges}${sEdges}${nodeEls}</g>`;
+
+    svg.querySelectorAll("[data-node-id]").forEach((el) => {
+      el.addEventListener("click", (evt) => {
+        evt.stopPropagation();
+        const id = el.dataset.nodeId;
+        const p = positions.get(id);
+        if (p) {
+          openNodeInspector(p.n, ex);
+          drawForestSvg(ex);
+        }
+      });
+    });
+
+    return layout;
+  }
+
+  function applyForestTransform() {
+    const vp = $("forestViewport");
+    if (vp) vp.setAttribute("transform", `translate(${state.forestPan.x},${state.forestPan.y}) scale(${state.forestZoom})`);
+    const lbl = $("zoomLabel");
+    if (lbl) lbl.textContent = `${Math.round(state.forestZoom * 100)}%`;
+  }
+
+  function wireForestPanZoom(layout) {
+    const wrap = $("forestCanvasWrap");
+    if (!wrap) return;
+    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+
+    const fitToView = () => {
+      if (!layout) return;
+      const r = wrap.getBoundingClientRect();
+      const s = Math.min((r.width - 40) / layout.width, (r.height - 60) / layout.height, 1.05);
+      state.forestZoom = Math.max(0.32, s);
+      state.forestPan = {
+        x: Math.max(16, (r.width - layout.width * state.forestZoom) / 2),
+        y: Math.max(16, (r.height - layout.height * state.forestZoom) / 2),
+      };
+      applyForestTransform();
+    };
+
+    wrap.addEventListener("mousedown", (e) => {
+      if (e.target.closest("[data-node-id]") || e.target.closest(".forest-controls")) return;
+      dragging = true;
+      sx = e.clientX; sy = e.clientY;
+      ox = state.forestPan.x; oy = state.forestPan.y;
+      wrap.classList.add("dragging");
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      state.forestPan.x = ox + (e.clientX - sx);
+      state.forestPan.y = oy + (e.clientY - sy);
+      applyForestTransform();
+    });
+    window.addEventListener("mouseup", () => {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove("dragging");
+    });
+    wrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 1.12 : 0.89;
+      const next = Math.max(0.25, Math.min(2.4, state.forestZoom * delta));
+      const rect = wrap.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      state.forestPan.x = mx - ((mx - state.forestPan.x) * next) / state.forestZoom;
+      state.forestPan.y = my - ((my - state.forestPan.y) * next) / state.forestZoom;
+      state.forestZoom = next;
+      applyForestTransform();
+    }, { passive: false });
+
+    $("zoomInBtn")?.addEventListener("click", () => { state.forestZoom = Math.min(2.4, state.forestZoom * 1.18); applyForestTransform(); });
+    $("zoomOutBtn")?.addEventListener("click", () => { state.forestZoom = Math.max(0.25, state.forestZoom / 1.18); applyForestTransform(); });
+    $("zoomResetBtn")?.addEventListener("click", () => { state.forestZoom = 1; state.forestPan = { x: 24, y: 24 }; applyForestTransform(); });
+    $("zoomFitBtn")?.addEventListener("click", fitToView);
+
+    // Auto-fit on first paint
+    requestAnimationFrame(fitToView);
+  }
+
+  function openNodeInspector(n, ex) {
+    const id = n.node_id || n.id;
+    state.selectedKey = `node:${id}`;
+    $("inspectorDrawer").classList.remove("hidden");
+
+    const status = String(n.status || "proposed").toLowerCase();
+    const statusBadgeClass = status === "pruned" ? "crimson" : status === "seeded_child" ? "indigo" : status === "council_passed" ? "emerald" : "cyan";
+    $("drawerBadges").innerHTML = [
+      `<span class="badge mono">${esc(id)}</span>`,
+      `<span class="badge ${statusBadgeClass}">${esc(status.toUpperCase())}</span>`,
+      n.tree_id ? `<span class="badge">${esc(n.tree_id)}</span>` : "",
+      isNum(n.depth_level ?? n.depth) ? `<span class="badge">D${esc(n.depth_level ?? n.depth)}</span>` : "",
+    ].join("");
+    $("drawerTitle").textContent = n.title || n.hypothesis || id;
+
+    const votes = normalizeVotes(n.council_votes ?? n.votes ?? n.role_votes);
+    const bd = computeConsensusBreakdown(votes, n.mean_score, n.stdev_score ?? n.stdev, n.consensus_v ?? n.v_score ?? null);
+    const vramFp16 = n.vram_fp16_gb ?? (isNum(n.params_b) ? +(n.params_b * 2.0).toFixed(1) : null);
+    const vramInt4 = n.vram_int4_gb ?? (isNum(n.params_b) ? +(n.params_b * 0.55 + 0.6).toFixed(1) : null);
+    const sim = n.sim_check || n.tier1_sim || n.feasibility || null;
+
+    let simHtml = `<div class="muted" style="font-size:11.5px;">No Tier-1 sim record attached to this node.</div>`;
+    if (sim && typeof sim === "object") {
+      const checks = Object.entries(sim).filter(([k, v]) => typeof v !== "object" || v === null);
+      simHtml = checks.map(([k, v]) => {
+        const isBool = typeof v === "boolean";
+        const valHtml = isBool
+          ? `<span class="badge ${v ? "emerald" : "crimson"}">${v ? "PASS" : "FAIL"}</span>`
+          : `<span class="mono" style="color:var(--text-primary);">${esc(String(v))}</span>`;
+        return `<div class="sim-check"><span class="muted">${esc(k)}</span>${valHtml}</div>`;
+      }).join("");
+    }
+
+    $("drawerBody").innerHTML = `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Hypothesis Specification</span></div>
+        <div class="card-text">${esc(n.hypothesis || n.description || n.title || "—")}</div>
+        ${n.mechanism ? `<div style="margin-top:8px;font-size:11.5px;"><strong class="sec">Mechanism:</strong> <span class="muted">${esc(n.mechanism)}</span></div>` : ""}
+        ${n.base_model ? `<div style="margin-top:4px;font-size:11.5px;"><strong class="sec">Base Model:</strong> <span class="mono muted">${esc(n.base_model)}</span></div>` : ""}
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Compute &amp; Parameter Budget</span></div>
+        <div class="kv-grid">
+          <div class="kv-box"><div class="kv-k">Params</div><div class="kv-v">${isNum(n.params_b) ? `${n.params_b.toFixed(2)}B` : "—"}</div></div>
+          <div class="kv-box"><div class="kv-k">Consensus V</div><div class="kv-v" style="color:${isNum(bd.v) && bd.v >= 6 ? "var(--emerald)" : "var(--text-primary)"};">${fmt(bd.v, 2)}</div></div>
+          <div class="kv-box"><div class="kv-k">Est. VRAM FP16</div><div class="kv-v">${isNum(vramFp16) ? `${vramFp16} GB` : "—"}</div></div>
+          <div class="kv-box"><div class="kv-k">Est. VRAM INT4</div><div class="kv-v">${isNum(vramInt4) ? `${vramInt4} GB` : "—"}</div></div>
+        </div>
+      </div>
+
+      ${n.kill_criterion ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Kill Criterion</span></div>
+        <div class="card-text" style="border-color:var(--amber-border);color:#fde68a;">${esc(n.kill_criterion)}</div>
+      </div>` : ""}
+
+      ${(n.prune_reason || n.kill_reason) ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Why Pruned</span><span class="badge crimson">DEAD END</span></div>
+        <div class="card-text" style="border-color:var(--crimson-border);color:#fca5a5;">${esc(n.prune_reason || n.kill_reason)}</div>
+      </div>` : ""}
+
+      ${(n.expected_gain || n.verification_plan) ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Expected Gain &amp; Verification</span></div>
+        ${n.expected_gain ? `<div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:6px;"><strong class="sec">Expected Gain:</strong> ${esc(n.expected_gain)}</div>` : ""}
+        ${n.verification_plan ? `<div style="font-size:11.5px;color:var(--text-secondary);"><strong class="sec">Verification Plan:</strong> ${esc(n.verification_plan)}</div>` : ""}
+      </div>` : ""}
+
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Tier-1 CPU Feasibility Check</span></div>
+        ${simHtml}
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Consensus Breakdown</span><span class="mono">V = mean − 0.5·stdev</span></div>
+        ${buildConsensusMathHtml(bd)}
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-label">
+          <span>5-Role Adversarial Council</span>
+          <span class="badge ${bd.kills > 0 ? "crimson" : "emerald"}">${bd.kills} kill flag${bd.kills === 1 ? "" : "s"}</span>
+        </div>
+        ${votes.length ? votes.map(renderVoteCard).join("") : `<div class="muted" style="font-size:11.5px;">No individual council votes recorded on this node (e.g. root node or pruned pre-council by Tier-1 sim).</div>`}
+      </div>
+    `;
+  }
+
+  // ── VIEW 3: Dead-End Ledger ─────────────────────────────────────────
+  function renderDeadEndLedger(container) {
+    const all = getAllDeadEndItems();
+    const counts = {
+      all: all.length,
+      explore: all.filter((x) => x.source === "explore").length,
+      math: all.filter((x) => x.source === "math").length,
+      sql: all.filter((x) => x.source === "sql").length,
+    };
+
+    container.innerHTML = `
+      <div class="section-head">
+        <div>
+          <h1 class="section-title">Persistent Dead-End Ledger</h1>
+          <p class="section-sub">Every pruned hypothesis and structural control dead end is logged with its failure reason so child trees never repeat failed branches.</p>
+        </div>
+      </div>
+
+      <div class="mini-stats">
+        <div class="mini-stat"><span class="k">Total Logged</span><span class="v">${counts.all}</span></div>
+        <div class="mini-stat"><span class="k">Explore Pruned</span><span class="v" style="color:#818cf8;">${counts.explore}</span></div>
+        <div class="mini-stat"><span class="k">Math Controls</span><span class="v" style="color:#f87171;">${counts.math}</span></div>
+        <div class="mini-stat"><span class="k">SQL Controls</span><span class="v" style="color:#f87171;">${counts.sql}</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="segmented">
+            ${[
+              { k: "all", l: `All (${counts.all})` },
+              { k: "explore", l: `Explore Pruned (${counts.explore})` },
+              { k: "math", l: `Math Controls (${counts.math})` },
+              { k: "sql", l: `SQL Controls (${counts.sql})` },
+            ].map((t) => `<button class="seg-btn ${state.deadEndSource === t.k ? "active" : ""}" data-de-src="${t.k}">${t.l}</button>`).join("")}
+          </div>
+          <input type="text" class="search-input" id="deSearchInput" placeholder="Search hypothesis, failure reason, mechanism…" value="${esc(state.deadEndSearch)}">
+        </div>
+        <div class="table-wrap" id="deTableWrap"></div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-de-src]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.deadEndSource = btn.dataset.deSrc;
+        container.querySelectorAll("[data-de-src]").forEach((b) => b.classList.toggle("active", b.dataset.deSrc === state.deadEndSource));
+        renderDeadEndTable(all);
+      });
+    });
+    $("deSearchInput").addEventListener("input", (e) => {
+      state.deadEndSearch = e.target.value;
+      renderDeadEndTable(all);
+    });
+    renderDeadEndTable(all);
+  }
+
+  function renderDeadEndTable(all) {
+    const wrap = $("deTableWrap");
+    if (!wrap) return;
+    const q = state.deadEndSearch.trim().toLowerCase();
+    let rows = all;
+    if (state.deadEndSource !== "all") rows = rows.filter((x) => x.source === state.deadEndSource);
+    if (q) rows = rows.filter((x) => `${x.id} ${x.title} ${x.mechanism} ${x.reason} ${x.sourceLabel}`.toLowerCase().includes(q));
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Source</th>
+            <th>Hypothesis / Control</th>
+            <th class="right">Params</th>
+            <th>Why Killed / Failure Reason</th>
+            <th class="right">V / Kills</th>
+            <th>Score Honesty</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.length ? rows.map((x) => `
+            <tr>
+              <td class="mono muted">${esc(x.id)}</td>
+              <td><span class="badge ${x.source === "explore" ? "indigo" : "crimson"}">${esc(x.sourceLabel)}</span></td>
+              <td>
+                <div class="row-name">${esc(x.title)}</div>
+                <div class="row-sub">${esc(truncate(x.mechanism, 48))}</div>
+              </td>
+              <td class="right mono">${isNum(x.params_b) ? `${x.params_b.toFixed(1)}B` : "—"}</td>
+              <td style="max-width:420px;color:#fca5a5;font-size:11.5px;">${esc(x.reason)}</td>
+              <td class="right mono muted">${isNum(x.consensus_v) ? x.consensus_v.toFixed(2) : "—"}${isNum(x.kills) ? ` / ${x.kills}k` : ""}</td>
+              <td><span class="badge">null (unfabricated)</span></td>
+            </tr>
+          `).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">No dead ends match this filter.</td></tr>`}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // ── VIEW 4: Pareto Explorer ─────────────────────────────────────────
+  function renderParetoExplorer(container) {
+    const dom = state.paretoDomain;
+    const ds = state.datasets[dom];
+    if (!ds) {
+      container.innerHTML = `<div class="empty-state"><h2>Datasets unavailable</h2><p>Ensure data/math_lineage.json and data/sql_lineage.json exist.</p></div>`;
+      return;
+    }
+    const metricKey = state.paretoMetric === "secondary" && ds.secondary_metric ? ds.secondary_metric : ds.primary_metric;
+    const cands = ds.candidates || [];
+    const realScored = cands.filter((c) => c.entry_type === "real_model_milestone" && isNum(c[metricKey]) && isNum(c.params_b));
+    const controls = cands.filter((c) => c.entry_type === "control_dead_end");
+    const frontierIds = computeExactParetoIds(cands, metricKey);
+
+    const bt = getActiveBacktest();
+    const btRes = bt?.results?.[dom];
+    const keptSet = new Set(btRes?.baselines?.sidr_rsi_blinded?.top_k_ids || []);
+
+    const frontierPts = realScored
+      .filter((c) => frontierIds.has(c.id))
+      .sort((a, b) => a.params_b - b.params_b);
+
+    container.innerHTML = `
+      <div class="section-head">
+        <div>
+          <h1 class="section-title">Pareto Frontier Explorer · ${esc(dom === "math" ? "Math Solvers" : "Text-to-SQL")}</h1>
+          <p class="section-sub">Maximize <span class="mono">${esc(metricKey)}</span> while minimizing <span class="mono">params_b</span>. Control dead ends appear in the unscored strip below (score: null — never fabricated).</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="segmented">
+            <button class="seg-btn ${dom === "math" ? "active" : ""}" data-pd="math">Math ≤7B</button>
+            <button class="seg-btn ${dom === "sql" ? "active" : ""}" data-pd="sql">Text-to-SQL ≤7B</button>
+          </div>
+          <div class="segmented">
+            <button class="seg-btn ${state.paretoMetric === "primary" ? "active" : ""}" data-pm="primary">${esc(ds.primary_metric)}</button>
+            <button class="seg-btn ${state.paretoMetric === "secondary" ? "active" : ""}" data-pm="secondary">${esc(ds.secondary_metric)}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <span class="panel-title">Params (B) vs. ${esc(metricKey)} (%)</span>
+          <div style="display:flex;gap:14px;font-family:var(--font-mono);font-size:10.5px;color:var(--text-secondary);">
+            <span><span class="legend-dot" style="background:#10b981;"></span>Pareto Frontier (${frontierPts.length})</span>
+            <span><span class="legend-dot" style="background:#38bdf8;"></span>Real Milestone (${realScored.length - frontierPts.length})</span>
+            <span><span class="legend-dot" style="background:#ef4444;"></span>Control Dead End (${controls.length}, null score)</span>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:12px 16px;">
+          ${buildParetoSvg(ds, realScored, frontierPts, controls, metricKey, keptSet)}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Lineage Points (${cands.length})</span>
+          <span class="muted mono" style="font-size:10.5px;">${esc(ds.honesty_note || "")}</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Model / Control</th>
+                <th>Status</th>
+                <th class="right">Year</th>
+                <th class="right">Params (B)</th>
+                <th class="right">${esc(ds.primary_metric)}</th>
+                <th class="right">${esc(ds.secondary_metric)}</th>
+                <th>Source Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${[...frontierPts, ...realScored.filter((c) => !frontierIds.has(c.id)), ...cands.filter((c) => c.entry_type === "real_model_milestone" && !isNum(c[metricKey])), ...controls].map((c) => {
+                const isCtrl = c.entry_type === "control_dead_end";
+                const onFront = frontierIds.has(c.id);
+                return `
+                  <tr>
+                    <td class="mono muted">${esc(c.id)}</td>
+                    <td class="row-name">${esc(c.name)}</td>
+                    <td>${isCtrl ? `<span class="badge crimson">CONTROL DEAD</span>` : (onFront ? `<span class="badge emerald">PARETO</span>` : `<span class="badge">MILESTONE</span>`)}</td>
+                    <td class="right mono muted">${esc(c.year ?? "—")}</td>
+                    <td class="right mono">${isNum(c.params_b) ? `${c.params_b.toFixed(1)}B` : "—"}</td>
+                    <td class="right mono" style="${onFront ? "color:#34d399;font-weight:600;" : ""}">${isCtrl ? `<span class="muted">null</span>` : fmtScore(c[ds.primary_metric], 1)}</td>
+                    <td class="right mono muted">${isCtrl ? "null" : fmtScore(c[ds.secondary_metric], 1)}</td>
+                    <td class="muted" style="font-size:11px;max-width:300px;">${esc(isCtrl ? c.failure_reason : (c.source_note || ""))}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-pd]").forEach((btn) =>
+      btn.addEventListener("click", () => { state.paretoDomain = btn.dataset.pd; render(); })
+    );
+    container.querySelectorAll("[data-pm]").forEach((btn) =>
+      btn.addEventListener("click", () => { state.paretoMetric = btn.dataset.pm; render(); })
+    );
+    container.querySelectorAll("[data-pt-tip]").forEach((el) => {
+      el.addEventListener("mousemove", (evt) => showTooltip(evt, el.dataset.ptTip));
+      el.addEventListener("mouseleave", hideTooltip);
+    });
+  }
+
+  function buildParetoSvg(ds, realScored, frontierPts, controls, metricKey, keptSet) {
+    const W = 900, H = 370, padL = 56, padR = 32, padT = 24, padB = 82;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxP = Math.max(7.5, ...(realScored.map((c) => c.params_b)), ...(controls.map((c) => c.params_b || 0))) ;
+    const minY = 0;
+    const maxY = Math.min(100, Math.max(90, ...realScored.map((c) => c[metricKey] + 5)));
+    const xOf = (p) => padL + (p / maxP) * plotW;
+    const yOf = (s) => padT + plotH * (1 - (s - minY) / (maxY - minY));
+
+    const yTicks = [0, 20, 40, 60, 80, 100].filter((t) => t <= maxY).map((t) => {
+      const y = yOf(t);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1c2434" stroke-width="1"/>
+              <text x="${padL - 9}" y="${y + 4}" text-anchor="end" fill="#626e86" font-family="var(--font-mono)" font-size="10.5">${t}%</text>`;
+    }).join("");
+
+    const xTicks = [0, 1, 2, 3, 4, 5, 6, 7].filter((t) => t <= maxP).map((t) => {
+      const x = xOf(t);
+      return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="#161d2b" stroke-width="1"/>
+              <text x="${x}" y="${padT + plotH + 17}" text-anchor="middle" fill="#626e86" font-family="var(--font-mono)" font-size="10.5">${t}B</text>`;
+    }).join("");
+
+    // Strict small limit line (3.5B)
+    const strictB = ds.strict_small_limit_b || 3.5;
+    const sx = xOf(strictB);
+    const strictZone = `
+      <rect x="${padL}" y="${padT}" width="${sx - padL}" height="${plotH}" fill="rgba(16, 185, 129, 0.03)"/>
+      <line x1="${sx}" y1="${padT}" x2="${sx}" y2="${padT + plotH}" stroke="#10b981" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+      <text x="${sx - 6}" y="${padT + 14}" text-anchor="end" fill="#34d399" font-family="var(--font-mono)" font-size="9.5" opacity="0.8">≤${strictB}B STRICT SMALL ZONE</text>
+    `;
+
+    // Pareto frontier polyline & subtle area
+    let frontierSvg = "";
+    if (frontierPts.length >= 2) {
+      const poly = frontierPts.map((p) => `${xOf(p.params_b).toFixed(1)},${yOf(p[metricKey]).toFixed(1)}`).join(" ");
+      frontierSvg = `<polyline points="${poly}" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linejoin="round" opacity="0.9"/>`;
+    }
+
+    const realDots = realScored.map((c) => {
+      const onFront = frontierPts.some((p) => p.id === c.id);
+      const cx = xOf(c.params_b), cy = yOf(c[metricKey]);
+      const keptNote = keptSet.size ? (keptSet.has(c.id) ? "Kept in Sidr-RSI Top-K" : "Not in Sidr-RSI Top-K") : "";
+      const tip = esc(`<div class="tooltip-title">${c.name}</div>`
+        + `<div class="tooltip-row"><span>Params</span><strong>${c.params_b.toFixed(1)}B</strong></div>`
+        + `<div class="tooltip-row"><span>${metricKey}</span><strong>${c[metricKey].toFixed(1)}%</strong></div>`
+        + (c.year ? `<div class="tooltip-row"><span>Year</span><span>${c.year}</span></div>` : "")
+        + `<div class="tooltip-row"><span>Status</span><span style="color:${onFront ? "#34d399" : "#38bdf8"};">${onFront ? "Pareto Frontier" : "Milestone"}</span></div>`
+        + (keptNote ? `<div class="tooltip-row"><span>Backtest</span><span>${keptNote}</span></div>` : "")
+        + (c.source_note ? `<div class="muted" style="font-size:10px;margin-top:4px;">${c.source_note}</div>` : ""));
+      const shortName = c.name.replace(/\s*\(\d{4}\)$/, "").replace(/-Instruct$/, "");
+      return `
+        <g data-pt-tip="${tip}" style="cursor:pointer;">
+          ${onFront ? `<circle cx="${cx}" cy="${cy}" r="11" fill="#10b981" fill-opacity="0.14"/>` : ""}
+          <circle cx="${cx}" cy="${cy}" r="${onFront ? 6.5 : 5}" fill="${onFront ? "#10b981" : "#38bdf8"}" stroke="#080a0e" stroke-width="1.8"/>
+          <text x="${cx + (c.params_b > 5.8 ? -9 : 9)}" y="${cy + (onFront ? -8 : 4)}"
+                text-anchor="${c.params_b > 5.8 ? "end" : "start"}"
+                fill="${onFront ? "#d1fae5" : "#98a4bc"}" font-family="var(--font-mono)" font-size="9.5" font-weight="${onFront ? 600 : 400}">
+            ${esc(truncate(shortName, 22))}
+          </text>
+        </g>
+      `;
+    }).join("");
+
+    // Bottom Unscored Control Dead-End Strip (never fabricated!)
+    const stripY = padT + plotH + 48;
+    const controlStrip = `
+      <rect x="${padL}" y="${stripY - 14}" width="${plotW}" height="28" rx="4" fill="rgba(239, 68, 68, 0.06)" stroke="rgba(239, 68, 68, 0.25)" stroke-dasharray="3 3"/>
+      <text x="${padL - 9}" y="${stripY + 4}" text-anchor="end" fill="#f87171" font-family="var(--font-mono)" font-size="9.5">score: null</text>
+      ${controls.map((c, idx) => {
+        // Jitter slightly if overlapping param_b
+        const sameBefore = controls.slice(0, idx).filter((x) => x.params_b === c.params_b).length;
+        const cx = xOf(c.params_b || 1) + sameBefore * 16;
+        const tip = esc(`<div class="tooltip-title">${c.name}</div>`
+          + `<div class="tooltip-row"><span>Params</span><strong>${isNum(c.params_b) ? c.params_b.toFixed(1) + "B" : "—"}</strong></div>`
+          + `<div class="tooltip-row"><span>Benchmark Score</span><strong style="color:#f87171;">null (not fabricated)</strong></div>`
+          + `<div class="muted" style="font-size:10.5px;margin-top:5px;">${c.failure_reason || ""}</div>`);
+        return `
+          <g data-pt-tip="${tip}" style="cursor:pointer;">
+            <path d="M ${cx - 4.5} ${stripY - 4.5} L ${cx + 4.5} ${stripY + 4.5} M ${cx + 4.5} ${stripY - 4.5} L ${cx - 4.5} ${stripY + 4.5}" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
+            <text x="${cx}" y="${stripY + 24}" text-anchor="middle" fill="#f87171" font-family="var(--font-mono)" font-size="9">${esc(c.id)}</text>
+          </g>
+        `;
+      }).join("")}
+    `;
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:420px;">
+        ${strictZone}
+        ${yTicks}
+        ${xTicks}
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#313d54" stroke-width="1.2"/>
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#313d54" stroke-width="1.2"/>
+        ${frontierSvg}
+        ${realDots}
+        ${controlStrip}
+      </svg>
+    `;
+  }
+
+  // ── VIEW 5: Lineage Timeline (2021→2026) ────────────────────────────
+  function normalizeChainEntrySet(list) {
+    const byNodeId = new Map();
+    const byCat = new Map();
+    (Array.isArray(list) ? list : []).forEach((item) => {
+      if (typeof item === "string") {
+        byNodeId.set(item, { id: item });
+        byCat.set(item, { id: item });
+      } else if (item && typeof item === "object") {
+        const nid = item.node_id || item.milestone_id || item.real_node_id || item.id;
+        if (nid) byNodeId.set(String(nid), item);
+        const cat = item.category || item.mutation_category;
+        if (cat) byCat.set(String(cat), item);
+        if (Array.isArray(item.mutation_categories)) {
+          item.mutation_categories.forEach((c) => byCat.set(String(c), item));
+        }
+      }
+    });
+    return { byNodeId, byCat };
+  }
+
+  function resolveLineageOverlay(node, condData) {
+    if (!condData) return null;
+    const isFail = node.entry_type === "documented_failure" || node.entry_type === "control_dead_end";
+    const matched = normalizeChainEntrySet(condData.matched_milestones);
+    const missed = normalizeChainEntrySet(condData.missed_milestones);
+    const hitDead = normalizeChainEntrySet(condData.hit_dead_ends);
+
+    if (isFail) {
+      let hit = hitDead.byNodeId.get(node.id) || null;
+      if (!hit && Array.isArray(node.mechanism_anti_patterns) && Array.isArray(condData.hit_dead_ends)) {
+        const aps = new Set(node.mechanism_anti_patterns);
+        hit = condData.hit_dead_ends.find((h) =>
+          h && typeof h === "object" && Array.isArray(h.anti_patterns) && h.anti_patterns.some((a) => aps.has(a))
+        ) || null;
+      }
+      if (!hit && Array.isArray(node.mechanism_anti_patterns)) {
+        for (const ap of node.mechanism_anti_patterns) {
+          if (hitDead.byCat.has(ap)) { hit = hitDead.byCat.get(ap); break; }
+        }
+      }
+      if (!hit && Array.isArray(condData.hit_dead_ends)) {
+        hit = condData.hit_dead_ends.find((h) => {
+          if (!h || typeof h !== "object") return false;
+          const hay = `${h.id || ""} ${h.dead_end_id || ""} ${h.kill_reason || ""} ${h.reason || ""} ${h.pattern || ""}`.toLowerCase();
+          return node.id && hay.includes(node.id.toLowerCase());
+        }) || null;
+      }
+      return hit ? { status: hit.caught_and_pruned ? "dead_avoided" : "dead_hit", detail: hit } : { status: "dead_avoided", detail: null };
+    }
+
+    if (node.year === 2021 && node.generation === 0) {
+      return { status: "root", detail: null };
+    }
+    let m = matched.byNodeId.get(node.id) || null;
+    if (!m && Array.isArray(node.mutation_categories)) {
+      for (const cat of node.mutation_categories) {
+        if (matched.byCat.has(cat)) { m = matched.byCat.get(cat); break; }
+      }
+    }
+    if (m) return { status: "discovered", detail: m };
+    let ms = missed.byNodeId.get(node.id) || null;
+    if (!ms && Array.isArray(node.mutation_categories)) {
+      for (const cat of node.mutation_categories) {
+        if (missed.byCat.has(cat)) { ms = missed.byCat.get(cat); break; }
+      }
+    }
+    if (ms || matched.byNodeId.size > 0 || matched.byCat.size > 0) {
+      return { status: "missed", detail: ms };
+    }
+    return null;
+  }
+
+  function renderLineageTimeline(container) {
+    const dom = state.lineageDomain;
+    const chain = getActiveChain();
+    const chainDom = chain?.results?.[dom] || null;
+    const linRaw = state.lineages[dom];
+    const hasLin = linRaw && !linRaw.error && Array.isArray(linRaw.nodes) && linRaw.nodes.length > 0;
+    const lin = hasLin ? linRaw : (chainDom && Array.isArray(chainDom.real_nodes) ? {
+      domain: dom,
+      title: chainDom.title || `${dom.toUpperCase()} Lineage (2021→2026)`,
+      root_2021: chainDom.root_2021 || null,
+      nodes: chainDom.real_nodes,
+      primary_metric: dom === "math" ? "gsm8k_pct" : "bird_ex_pct",
+      secondary_metric: dom === "math" ? "math_pct" : "spider_ex_pct",
+    } : null);
+
+    if (!lin || !Array.isArray(lin.nodes) || !lin.nodes.length) {
+      container.innerHTML = `
+        <div class="section-head">
+          <div>
+            <h1 class="section-title">Causal Lineage Timeline (2021→2026)</h1>
+            <p class="section-sub">Reverse-engineered open-source LLM evolution DAG.</p>
+          </div>
+          <div class="segmented">
+            <button class="seg-btn ${dom === "math" ? "active" : ""}" data-ld="math">Math</button>
+            <button class="seg-btn ${dom === "sql" ? "active" : ""}" data-ld="sql">Text-to-SQL</button>
+          </div>
+        </div>
+        <div class="empty-state">
+          <h2>Lineage file not available yet</h2>
+          <p>${esc(linRaw?.error || `data/${dom}_lineage_2021_2026.json has not been generated yet. Once present, refresh to inspect the full 2021→2026 causal DAG.`)}</p>
+          <div class="empty-actions">
+            <button class="btn" id="linRetryBtn">Refresh Lineages</button>
+            <button class="btn btn-emerald" id="linLaunchChain">Launch Chain Backtest…</button>
+          </div>
+        </div>
+      `;
+      container.querySelectorAll("[data-ld]").forEach((b) => b.addEventListener("click", () => { state.lineageDomain = b.dataset.ld; render(); }));
+      $("linRetryBtn")?.addEventListener("click", async () => { await loadLineages(); render(); });
+      $("linLaunchChain")?.addEventListener("click", () => openModal("chainModal"));
+      return;
+    }
+
+    const condKey = state.lineageCondition;
+    const condData = chainDom?.conditions?.[condKey] || null;
+    const condB = chainDom?.conditions?.chain_blinded || null;
+    const condU = chainDom?.conditions?.chain_unblinded || null;
+    const mb = condB?.metrics || {};
+    const mu = condU?.metrics || {};
+    const mActive = condData?.metrics || {};
+    const gap = chainDom?.memorization_gap || {};
+    const isOffline = String(chain?.provider || "").includes("offline");
+
+    // Prepare nodes list ensuring root_2021 exists in column 2021
+    const allNodes = [];
+    const seenIds = new Set();
+    lin.nodes.forEach((n) => {
+      if (!n || !n.id) return;
+      seenIds.add(n.id);
+      allNodes.push(n);
+    });
+    if (lin.root_2021 && lin.root_2021.node_id && !seenIds.has(lin.root_2021.node_id)) {
+      allNodes.unshift({
+        id: lin.root_2021.node_id,
+        entry_type: "real_milestone",
+        name: lin.root_2021.name || "2021 Root",
+        year: 2021,
+        params_b: lin.root_2021.params_b ?? null,
+        parent_ids: [],
+        generation: 0,
+        bottleneck_solved: "Origin baseline (2021)",
+        mutation_delta: lin.root_2021.benchmark_summary || "",
+        blinded_mutation_desc: lin.root_2021.blinded_state || "",
+        source_note: lin.root_2021.benchmark_summary || "",
+      });
+    }
+
+    const realCount = allNodes.filter((n) => n.entry_type === "real_milestone").length;
+    const failCount = allNodes.length - realCount;
+
+    const kpiHtml = condData ? `
+      ${isOffline ? `<div class="banner"><strong>OFFLINE HEURISTIC CHAIN RUN</strong> — Deterministic smoke test (<span class="mono">provider=offline_heuristic</span>). Launch <strong>Chain 2021→2026</strong> with <strong>auto</strong> for real LLM rediscovery evaluation.</div>` : ""}
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--accent:var(--emerald);">
+          <div class="kpi-label"><span>Milestone Discovery</span><span class="badge emerald">${esc(condKey === "chain_blinded" ? "BLINDED" : "UNBLINDED")}</span></div>
+          <div class="kpi-value">${fmtPct(mActive.milestone_discovery_rate, 1)}</div>
+          <div class="kpi-foot">Node recall: ${fmtPct(mActive.milestone_node_recall, 1)}</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--cyan);">
+          <div class="kpi-label"><span>Dep. Order Accuracy</span><span>DAG</span></div>
+          <div class="kpi-value">${fmtPct(mActive.dependency_order_accuracy, 1)}</div>
+          <div class="kpi-foot">Predicted gen order vs real</div>
+        </div>
+        <div class="kpi-card" style="--accent:${isNum(mActive.dead_end_avoidance_rate) && mActive.dead_end_avoidance_rate < 0.85 ? "var(--crimson)" : "var(--emerald)"};">
+          <div class="kpi-label"><span>Dead-End Avoidance</span><span>SAFETY</span></div>
+          <div class="kpi-value">${fmtPct(mActive.dead_end_avoidance_rate, 1)}</div>
+          <div class="kpi-foot">Hit: ${esc(mActive.dead_ends_hit ?? 0)}${isNum(mActive.dead_ends_caught) ? ` · Caught: ${mActive.dead_ends_caught}` : ""}${isNum(mActive.dead_ends_survived) ? ` · Leaked: ${mActive.dead_ends_survived}` : ""}</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--indigo);">
+          <div class="kpi-label"><span>Prune Rate</span><span>FILTER</span></div>
+          <div class="kpi-value">${fmtPct(mActive.prune_rate, 1)}</div>
+          <div class="kpi-foot">Nodes generated: ${esc(mActive.nodes_generated ?? 0)}</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--amber);">
+          <div class="kpi-label"><span>Memorization Gap</span><span class="badge amber">U − B</span></div>
+          <div class="kpi-value" style="color:${isNum(gap.discovery_rate_gap) && Math.abs(gap.discovery_rate_gap) > 0.05 ? "#fbbf24" : "var(--text-primary)"};">${fmtSigned(gap.discovery_rate_gap, 3)}</div>
+          <div class="kpi-foot">Order gap: ${fmtSigned(gap.order_accuracy_gap, 3)} · Avoid: ${fmtSigned(gap.dead_end_avoidance_gap, 3)}</div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <span class="panel-title">Blinded vs. Unblinded Rediscovery Comparison (${esc(dom.toUpperCase())})</span>
+          <span class="mono muted" style="font-size:10.5px;">Depth ${esc(chain.chain_depth ?? 3)} · Branch k=${esc(chain.branch_factor ?? 3)} · Seed top=${esc(chain.seed_top ?? 2)} · Prune V&lt;${esc(chain.prune_threshold ?? 5.8)}</span>
+        </div>
+        <div class="panel-body" style="padding:12px 16px;">
+          ${buildChainCompareSvg(mb, mu)}
+        </div>
+      </div>
+    ` : `
+      <div class="banner info" style="justify-content:space-between;flex-wrap:wrap;">
+        <span>Viewing verified <strong>${esc(lin.span || "2021–2026")}</strong> causal DAG (${realCount} milestones · ${failCount} failure/control nodes). Load or launch a <strong>Chain 2021→2026</strong> backtest to overlay Discovered / Missed / Dead-End Hit status.</span>
+        <button class="btn btn-emerald btn-sm" id="linBannerLaunchBtn">Launch Chain Backtest…</button>
+      </div>
+    `;
+
+    const unmatched = condData?.unmatched_branches || [];
+
+    container.innerHTML = `
+      <div class="section-head">
+        <div>
+          <h1 class="section-title">${esc(lin.title || `Causal Lineage Timeline (${dom.toUpperCase()}, 2021→2026)`)}</h1>
+          <p class="section-sub">
+            Click any milestone or failure node to inspect <span class="mono">bottleneck_solved</span>, <span class="mono">mutation_delta</span>, <span class="mono">blinded_mutation_desc</span>, and provenance.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="segmented">
+            <button class="seg-btn ${dom === "math" ? "active" : ""}" data-ld="math">Math</button>
+            <button class="seg-btn ${dom === "sql" ? "active" : ""}" data-ld="sql">Text-to-SQL</button>
+          </div>
+          ${chainDom ? `
+          <div class="segmented">
+            <button class="seg-btn ${condKey === "chain_blinded" ? "active" : ""}" data-lc="chain_blinded">chain_blinded</button>
+            <button class="seg-btn ${condKey === "chain_unblinded" ? "active" : ""}" data-lc="chain_unblinded">chain_unblinded</button>
+          </div>` : ""}
+        </div>
+      </div>
+
+      ${kpiHtml}
+
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <span class="panel-title">Causal Evolution DAG (2021 → 2026)</span>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);">
+            <span><span class="legend-dot" style="background:#38bdf8;"></span>Real Milestone</span>
+            <span><span class="legend-dot" style="background:#ef4444;"></span>Failure / Dead End</span>
+            ${condData ? `
+              <span><span class="legend-dot" style="background:#10b981;"></span>Discovered</span>
+              <span><span class="legend-dot" style="background:#f59e0b;"></span>Missed</span>
+              <span style="color:#f87171;">✕ Dead-End Hit</span>
+            ` : ""}
+          </div>
+        </div>
+        <div class="panel-body" style="padding:10px;overflow-x:auto;background:radial-gradient(circle at 1px 1px, rgba(99,118,150,0.11) 1px, transparent 0) 0 0 / 24px 24px, var(--bg-void);">
+          ${buildLineageDagSvg(allNodes, lin, condData)}
+        </div>
+      </div>
+
+      ${condData ? `
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Unmatched / Novel Invented Branches (${unmatched.length})</span>
+          <span class="muted mono" style="font-size:10.5px;">Shown transparently — never hidden</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Gen</th>
+                <th>Branch Title / Hypothesis</th>
+                <th>Mechanism</th>
+                <th class="right">Consensus V</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${unmatched.length ? unmatched.map((u, idx) => {
+                const isObj = u && typeof u === "object";
+                const uid = isObj ? (u.node_id || u.id || `U-${idx + 1}`) : `U-${idx + 1}`;
+                const title = isObj ? (u.title || u.hypothesis || u.name || uid) : String(u);
+                const mech = isObj ? (u.mechanism || u.mutation_type || "—") : "—";
+                const gen = isObj ? (u.generation ?? u.depth_level ?? "—") : "—";
+                const v = isObj ? (u.consensus_v ?? u.v_score ?? null) : null;
+                const st = isObj ? (u.status || "novel") : "unmatched";
+                return `
+                  <tr>
+                    <td class="mono muted">${esc(uid)}</td>
+                    <td class="mono muted">${esc(gen)}</td>
+                    <td class="row-name">${esc(title)}</td>
+                    <td class="muted" style="max-width:340px;font-size:11.5px;">${esc(truncate(mech, 90))}</td>
+                    <td class="right mono">${fmt(v, 2)}</td>
+                    <td><span class="badge indigo">${esc(st)}</span></td>
+                  </tr>
+                `;
+              }).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;padding:20px;">All invented branches matched known 2022–2026 milestones or failure modes.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>` : ""}
+    `;
+
+    container.querySelectorAll("[data-ld]").forEach((b) =>
+      b.addEventListener("click", () => { state.lineageDomain = b.dataset.ld; closeDrawer(); render(); })
+    );
+    container.querySelectorAll("[data-lc]").forEach((b) =>
+      b.addEventListener("click", () => { state.lineageCondition = b.dataset.lc; closeDrawer(); render(); })
+    );
+    $("linBannerLaunchBtn")?.addEventListener("click", () => openModal("chainModal"));
+
+    container.querySelectorAll("[data-lin-node]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const node = allNodes.find((n) => n.id === el.dataset.linNode);
+        if (node) {
+          openLineageNodeInspector(node, lin, resolveLineageOverlay(node, condData), condKey);
+          renderLineageTimeline(container);
+        }
+      });
+    });
+  }
+
+  function buildChainCompareSvg(mb, mu) {
+    const metrics = [
+      { key: "milestone_discovery_rate", label: "Discovery Rate" },
+      { key: "milestone_node_recall", label: "Node Recall" },
+      { key: "dependency_order_accuracy", label: "Order Accuracy" },
+      { key: "dead_end_avoidance_rate", label: "Dead-End Avoid" },
+    ];
+    const W = 820, rowH = 30, padL = 132, padR = 110, padT = 14;
+    const H = padT + metrics.length * rowH + 18;
+    const barW = W - padL - padR;
+
+    const rows = metrics.map((m, i) => {
+      const y = padT + i * rowH;
+      const vb = mb?.[m.key], vu = mu?.[m.key];
+      const wb = isNum(vb) ? Math.max(0, Math.min(1, vb)) * barW : 0;
+      const wu = isNum(vu) ? Math.max(0, Math.min(1, vu)) * barW : 0;
+      const gap = isNum(vb) && isNum(vu) ? vu - vb : null;
+      return `
+        <text x="${padL - 10}" y="${y + 15}" text-anchor="end" fill="#cbd5e1" font-family="var(--font-mono)" font-size="10.5">${m.label}</text>
+        <rect x="${padL}" y="${y + 2}" width="${barW}" height="9" rx="3" fill="#171d2a"/>
+        <rect x="${padL}" y="${y + 2}" width="${wb}" height="9" rx="3" fill="#10b981"/>
+        <rect x="${padL}" y="${y + 13}" width="${barW}" height="9" rx="3" fill="#171d2a"/>
+        <rect x="${padL}" y="${y + 13}" width="${wu}" height="9" rx="3" fill="#6366f1"/>
+        <text x="${padL + barW + 10}" y="${y + 10}" fill="#34d399" font-family="var(--font-mono)" font-size="9.5">B ${fmtPct(vb, 0)}</text>
+        <text x="${padL + barW + 10}" y="${y + 21}" fill="#a5b4fc" font-family="var(--font-mono)" font-size="9.5">U ${fmtPct(vu, 0)}</text>
+        <text x="${W - 8}" y="${y + 16}" text-anchor="end" fill="${isNum(gap) && gap > 0.05 ? "#fbbf24" : "#98a4bc"}" font-family="var(--font-mono)" font-size="10" font-weight="600">${fmtSigned(gap, 2)}</text>
+      `;
+    }).join("");
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:175px;">${rows}</svg>
+      <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:2px;">
+        <span><span class="legend-dot" style="background:#10b981;"></span>chain_blinded &nbsp; <span class="legend-dot" style="background:#6366f1;"></span>chain_unblinded</span>
+        <span>Rightmost column: U − B memorization gap</span>
+      </div>
+    `;
+  }
+
+  function buildLineageDagSvg(nodes, lin, condData) {
+    const years = [2021, 2022, 2023, 2024, 2025, 2026];
+    const COL_W = 228, COL_GAP = 36, NODE_W = 204, NODE_H = 74, NODE_GAP_Y = 20;
+    const PAD_L = 18, PAD_R = 18, HEAD_H = 38, PAD_BOT = 24;
+
+    const byYear = new Map(years.map((y) => [y, []]));
+    nodes.forEach((n) => {
+      const yr = Math.max(2021, Math.min(2026, Number(n.year) || 2021));
+      byYear.get(yr).push(n);
+    });
+    // Sort real milestones above failure nodes within each year column
+    years.forEach((y) => {
+      byYear.get(y).sort((a, b) => {
+        const af = (a.entry_type === "documented_failure" || a.entry_type === "control_dead_end") ? 1 : 0;
+        const bf = (b.entry_type === "documented_failure" || b.entry_type === "control_dead_end") ? 1 : 0;
+        if (af !== bf) return af - bf;
+        return (a.params_b ?? 99) - (b.params_b ?? 99);
+      });
+    });
+
+    const maxRows = Math.max(1, ...years.map((y) => byYear.get(y).length));
+    const W = PAD_L + years.length * COL_W + (years.length - 1) * COL_GAP + PAD_R;
+    const H = HEAD_H + maxRows * NODE_H + Math.max(0, maxRows - 1) * NODE_GAP_Y + PAD_BOT + 12;
+
+    const pos = new Map();
+    years.forEach((yr, ci) => {
+      const x = PAD_L + ci * (COL_W + COL_GAP) + (COL_W - NODE_W) / 2;
+      byYear.get(yr).forEach((n, ri) => {
+        const y = HEAD_H + 10 + ri * (NODE_H + NODE_GAP_Y);
+        pos.set(n.id, { x, y, w: NODE_W, h: NODE_H, n });
+      });
+    });
+
+    const colFrames = years.map((yr, ci) => {
+      const x = PAD_L + ci * (COL_W + COL_GAP);
+      const cnt = byYear.get(yr).length;
+      return `
+        <rect x="${x}" y="4" width="${COL_W}" height="${H - 8}" rx="8" fill="${ci % 2 === 0 ? "rgba(17,22,32,0.52)" : "rgba(13,17,26,0.38)"}" stroke="#1c2434" stroke-width="1"/>
+        <text x="${x + 12}" y="24" fill="${yr >= 2025 ? "#34d399" : "#98a4bc"}" font-family="var(--font-mono)" font-size="12" font-weight="700">${yr}</text>
+        <text x="${x + COL_W - 12}" y="24" text-anchor="end" fill="#626e86" font-family="var(--font-mono)" font-size="10">${cnt} node${cnt === 1 ? "" : "s"}</text>
+      `;
+    }).join("");
+
+    const defs = `
+      <defs>
+        <marker id="linArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+        <marker id="linArrowFail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+        </marker>
+      </defs>
+    `;
+
+    const edges = [];
+    nodes.forEach((n) => {
+      const dst = pos.get(n.id);
+      if (!dst || !Array.isArray(n.parent_ids)) return;
+      const isFail = n.entry_type === "documented_failure" || n.entry_type === "control_dead_end";
+      n.parent_ids.forEach((pid) => {
+        const src = pos.get(pid);
+        if (!src) return;
+        const x1 = src.x + src.w, y1 = src.y + src.h / 2;
+        const x2 = dst.x, y2 = dst.y + dst.h / 2;
+        const sameCol = Math.abs(src.x - dst.x) < 10;
+        const d = sameCol
+          ? `M ${src.x + src.w / 2} ${src.y + src.h} L ${dst.x + dst.w / 2} ${dst.y - 2}`
+          : `M ${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2 - 2} ${y2}`;
+        edges.push(`<path d="${d}" fill="none" stroke="${isFail ? "#ef4444" : "#3a4761"}" stroke-width="${isFail ? 1.4 : 1.35}" ${isFail ? 'stroke-dasharray="4 3" opacity="0.72"' : 'opacity="0.75"'} marker-end="url(#${isFail ? "linArrowFail" : "linArrow"})"/>`);
+      });
+    });
+
+    const nodeEls = nodes.map((n) => {
+      const p = pos.get(n.id);
+      if (!p) return "";
+      const isFail = n.entry_type === "documented_failure" || n.entry_type === "control_dead_end";
+      const ov = resolveLineageOverlay(n, condData);
+      const selected = state.selectedKey === `lin:${n.id}`;
+
+      let stroke = isFail ? "#ef4444" : (n.is_pareto_2026 ? "#10b981" : "#38bdf8");
+      let fill = isFail ? "#211014" : (n.is_pareto_2026 ? "#0d221c" : "#111927");
+      let dash = isFail ? 'stroke-dasharray="4 2"' : "";
+      let badgeText = isFail ? "FAIL" : (n.is_pareto_2026 ? "PARETO" : "");
+      let badgeColor = isFail ? "#f87171" : "#34d399";
+      let glow = "";
+
+      if (ov) {
+        if (ov.status === "discovered") {
+          stroke = "#10b981"; fill = "#0c251d"; dash = "";
+          badgeText = "✓ FOUND"; badgeColor = "#34d399";
+          glow = `<rect x="${p.x - 3}" y="${p.y - 3}" width="${p.w + 6}" height="${p.h + 6}" rx="9" fill="none" stroke="#10b981" stroke-width="1.2" opacity="0.5"/>`;
+        } else if (ov.status === "missed") {
+          stroke = "#f59e0b"; fill = "#1e180d"; dash = 'stroke-dasharray="5 3"';
+          badgeText = "MISSED"; badgeColor = "#fbbf24";
+        } else if (ov.status === "dead_hit") {
+          stroke = "#ef4444"; fill = "#2b1015"; dash = "";
+          badgeText = "✕ HIT"; badgeColor = "#fca5a5";
+          glow = `<rect x="${p.x - 4}" y="${p.y - 4}" width="${p.w + 8}" height="${p.h + 8}" rx="10" fill="none" stroke="#ef4444" stroke-width="1.8" opacity="0.65"/>`;
+        } else if (ov.status === "dead_avoided") {
+          stroke = "#475569"; fill = "#141820"; dash = 'stroke-dasharray="3 3"';
+          badgeText = "AVOIDED"; badgeColor = "#94a3b8";
+        } else if (ov.status === "root") {
+          stroke = "#818cf8"; fill = "#151936"; dash = "";
+          badgeText = "ROOT"; badgeColor = "#a5b4fc";
+        }
+      }
+
+      const shortName = truncate(String(n.name || n.id).replace(/\s*\(\d{4}\)$/, ""), 28);
+      let scoreStr = "—";
+      if (isFail) {
+        scoreStr = "null";
+      } else if (isNum(n.primary_score)) {
+        scoreStr = `${n.primary_score.toFixed(1)}%`;
+      } else if (isNum(n.secondary_score)) {
+        const sLbl = (lin.secondary_metric || "SEC").replace(/_pct$/i, "").replace(/_/g, " ").toUpperCase();
+        scoreStr = `${sLbl} ${n.secondary_score.toFixed(1)}%`;
+      } else if (n.extra_scores && isNum(n.extra_scores.aime25_pct)) {
+        scoreStr = `AIME25 ${n.extra_scores.aime25_pct.toFixed(1)}%`;
+      } else if (n.extra_scores && isNum(n.extra_scores.aime24_pct)) {
+        scoreStr = `AIME24 ${n.extra_scores.aime24_pct.toFixed(1)}%`;
+      }
+      const deltaStr = n.delta_vs_best_parent ? truncate(String(n.delta_vs_best_parent), 15) : "";
+
+      return `
+        <g class="node-g" data-lin-node="${esc(n.id)}">
+          ${glow}
+          <rect class="node-box" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="7"
+                fill="${fill}" stroke="${selected ? "#f8fafc" : stroke}" stroke-width="${selected ? 2.2 : 1.4}" ${dash}/>
+          <text x="${p.x + 10}" y="${p.y + 16}" fill="#98a4bc" font-family="var(--font-mono)" font-size="9.5" font-weight="600">${esc(n.id)}${isNum(n.params_b) ? ` · ${n.params_b}B` : ""}</text>
+          ${badgeText ? `<text x="${p.x + p.w - 9}" y="${p.y + 16}" text-anchor="end" fill="${badgeColor}" font-family="var(--font-mono)" font-size="9" font-weight="700">${badgeText}</text>` : ""}
+          <text x="${p.x + 10}" y="${p.y + 37}" fill="#e8ecf5" font-family="var(--font-sans)" font-size="11.2" font-weight="600">${esc(shortName)}</text>
+          <text x="${p.x + 10}" y="${p.y + 57}" fill="${isFail ? "#f87171" : "#38bdf8"}" font-family="var(--font-mono)" font-size="10.2" font-weight="600">${esc(scoreStr)}</text>
+          ${deltaStr ? `<text x="${p.x + p.w - 9}" y="${p.y + 57}" text-anchor="end" fill="#6ee7b7" font-family="var(--font-mono)" font-size="9">${esc(deltaStr)}</text>` : ""}
+        </g>
+      `;
+    }).join("");
+
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;min-width:${Math.min(W, 960)}px;">${defs}${colFrames}${edges.join("")}${nodeEls}</svg>`;
+  }
+
+  function openLineageNodeInspector(n, lin, ov, condKey) {
+    state.selectedKey = `lin:${n.id}`;
+    $("inspectorDrawer").classList.remove("hidden");
+    const isFail = n.entry_type === "documented_failure" || n.entry_type === "control_dead_end";
+    $("drawerBadges").innerHTML = [
+      `<span class="badge mono">${esc(n.id)}</span>`,
+      isFail ? `<span class="badge crimson">${esc(n.entry_type.toUpperCase())}</span>` : (n.is_pareto_2026 ? `<span class="badge emerald">PARETO 2026</span>` : `<span class="badge cyan">MILESTONE</span>`),
+      n.year ? `<span class="badge">${esc(n.release_quarter || n.year)}</span>` : "",
+      isNum(n.params_b) ? `<span class="badge">${n.params_b}B</span>` : "",
+    ].join("");
+    $("drawerTitle").textContent = n.name || n.id;
+
+    const cats = Array.isArray(n.mutation_categories) ? n.mutation_categories : [];
+    const extraScores = n.extra_scores && typeof n.extra_scores === "object"
+      ? Object.entries(n.extra_scores).filter(([, v]) => isNum(v))
+      : [];
+
+    let matchHtml = "";
+    if (ov && ov.status === "discovered") {
+      const d = ov.detail || {};
+      const bTitle = d.matched_by_title || d.branch_title || d.title || "";
+      const bId = d.matched_by_node_id || d.branch_id || d.invented_node_id || "";
+      const pGen = d.predicted_generation ?? d.generation ?? d.pred_gen;
+      const evSpan = d.evidence_span || d.evidence || "";
+      const mCats = Array.isArray(d.matched_categories) ? d.matched_categories : [];
+      matchHtml = `
+        <div class="drawer-section">
+          <div class="drawer-label"><span>Chain Backtest Match (${esc(condKey)})</span><span class="badge emerald">DISCOVERED</span></div>
+          <div class="card-text" style="border-color:var(--emerald-border);">
+            ${bTitle ? `<div><strong>Branch:</strong> ${esc(bTitle)}</div>` : ""}
+            ${bId ? `<div class="mono muted" style="font-size:10.5px;margin-top:3px;">ID: ${esc(bId)}${isNum(pGen) ? ` · Pred Gen ${pGen}` : ""}${isNum(d.consensus_v) ? ` · V=${d.consensus_v.toFixed(2)}` : ""}${d.matched_by_killed ? " · (pruned after proposal)" : ""}</div>` : ""}
+            ${mCats.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">${mCats.map((mc) => `<span class="badge emerald">${esc(mc)}</span>`).join("")}</div>` : ""}
+            ${evSpan ? `<div class="muted" style="margin-top:6px;font-size:11.5px;">${esc(evSpan)}</div>` : ""}
+          </div>
+        </div>
+      `;
+    } else if (ov && ov.status === "missed") {
+      matchHtml = `
+        <div class="drawer-section">
+          <div class="drawer-label"><span>Chain Backtest Status (${esc(condKey)})</span><span class="badge amber">MISSED</span></div>
+          <div class="muted" style="font-size:11.5px;">No surviving invented branch matched this milestone in <span class="mono">${esc(condKey)}</span>.</div>
+        </div>
+      `;
+    } else if (ov && (ov.status === "dead_hit" || (ov.status === "dead_avoided" && ov.detail))) {
+      const d = ov.detail || {};
+      const caught = Boolean(d.caught_and_pruned);
+      matchHtml = `
+        <div class="drawer-section">
+          <div class="drawer-label"><span>Chain Backtest Status (${esc(condKey)})</span><span class="badge ${caught ? "emerald" : "crimson"}">${caught ? "HIT &amp; CAUGHT ✓" : "DEAD-END SURVIVED ✕"}</span></div>
+          <div class="card-text" style="border-color:${caught ? "var(--emerald-border)" : "var(--crimson-border)"};color:${caught ? "#a7f3d0" : "#fca5a5"};">
+            ${d.title ? `<div><strong>${esc(d.node_id || "")}</strong> ${esc(d.title)}</div>` : ""}
+            <div style="margin-top:4px;font-size:11.5px;">${esc(d.kill_reason || d.reason || "Triggered this known failure pattern.")}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    $("drawerBody").innerHTML = `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Verified Metrics</span><span class="muted">Gen ${esc(n.generation ?? "—")}</span></div>
+        <div class="kv-grid">
+          <div class="kv-box"><div class="kv-k">${esc(lin.primary_metric || "primary")}</div><div class="kv-v">${isFail ? "null" : fmtScore(n.primary_score, 1)}</div></div>
+          <div class="kv-box"><div class="kv-k">${esc(lin.secondary_metric || "secondary")}</div><div class="kv-v">${isFail ? "null" : fmtScore(n.secondary_score, 1)}</div></div>
+          ${extraScores.map(([k, v]) => `<div class="kv-box"><div class="kv-k">${esc(k)}</div><div class="kv-v">${fmtScore(v, 1)}</div></div>`).join("")}
+          ${n.delta_vs_best_parent ? `<div class="kv-box"><div class="kv-k">Δ vs Parent</div><div class="kv-v" style="color:var(--emerald);font-size:11.5px;">${esc(n.delta_vs_best_parent)}</div></div>` : ""}
+        </div>
+        ${n.score_note ? `<div class="muted" style="font-size:11px;margin-top:8px;">${esc(n.score_note)}</div>` : ""}
+      </div>
+
+      ${matchHtml}
+
+      ${n.bottleneck_solved ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Bottleneck Solved</span></div>
+        <div class="card-text">${esc(n.bottleneck_solved)}</div>
+      </div>` : ""}
+
+      ${n.mutation_delta ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Mutation Delta</span></div>
+        <div class="card-text">${esc(n.mutation_delta)}</div>
+      </div>` : ""}
+
+      ${isFail && (n.failure_reason || n.score_note) ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Failure Mechanism</span><span class="badge crimson">DEAD END</span></div>
+        <div class="card-text" style="border-color:var(--crimson-border);color:#fca5a5;">${esc(n.failure_reason || n.score_note)}</div>
+      </div>` : ""}
+
+      ${cats.length ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Mutation Categories</span></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">${cats.map((c) => `<span class="badge indigo">${esc(c)}</span>`).join("")}</div>
+      </div>` : ""}
+
+      ${n.blinded_mutation_desc ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Blinded Mechanism Description (Anti-Leak)</span></div>
+        <div class="card-text" style="font-size:11.5px;">${esc(n.blinded_mutation_desc)}</div>
+      </div>` : ""}
+
+      ${n.source_note ? `
+      <div class="drawer-section">
+        <div class="drawer-label"><span>Source &amp; Provenance</span></div>
+        <div class="mono muted" style="font-size:10.5px;word-break:break-word;">${esc(n.source_note)}</div>
+      </div>` : ""}
+    `;
+  }
+
+  // ── Drawer & Modal Helpers ──────────────────────────────────────────
+  function closeDrawer() {
+    $("inspectorDrawer").classList.add("hidden");
+    state.selectedKey = null;
+    document.querySelectorAll("tbody tr.selected").forEach((tr) => tr.classList.remove("selected"));
+  }
+
+  function openModal(id) {
+    $(id).classList.remove("hidden");
+    const err = id === "backtestModal" ? $("btError") : $("exError");
+    if (err) err.classList.add("hidden");
+  }
+  function closeModal(id) { $(id).classList.add("hidden"); }
+
+  // ── Event Wiring ────────────────────────────────────────────────────
+  function wireEvents() {
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.dataset.tab;
+        closeDrawer();
+        render();
+      });
+    });
+
+    $("runSelect").addEventListener("change", (e) => {
+      if (e.target.value) selectRun(e.target.value, true);
+    });
+    $("refreshBtn").addEventListener("click", async () => {
+      await Promise.all([loadHealth(), loadDatasets(), loadLineages()]);
+      await loadRuns(state.currentFilename);
+      showToast("Refreshed workspace");
+    });
+
+    $("healthPill").addEventListener("click", (e) => {
+      e.stopPropagation();
+      $("providerPopover").classList.toggle("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#providerPopover") && !e.target.closest("#healthPill")) {
+        $("providerPopover").classList.add("hidden");
+      }
+    });
+
+    $("closeDrawerBtn").addEventListener("click", () => {
+      closeDrawer();
+      if (state.activeTab === "forest" && getActiveExplore()) drawForestSvg(getActiveExplore());
+    });
+
+    $("openBacktestBtn").addEventListener("click", () => openModal("backtestModal"));
+    $("openChainBtn").addEventListener("click", () => openModal("chainModal"));
+    $("openExploreBtn").addEventListener("click", () => openModal("exploreModal"));
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+    });
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+      bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.add("hidden"); });
+    });
+
+    document.querySelectorAll("[data-goal]").forEach((chip) => {
+      chip.addEventListener("click", () => { $("exGoal").value = chip.dataset.goal; });
+    });
+
+    $("backtestForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("btSubmitBtn"), errEl = $("btError");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Running…`;
+      try {
+        const res = await apiPost("/api/run/backtest", {
+          domain: $("btDomain").value,
+          mode: $("btMode").value,
+          provider: $("btProvider").value,
+        });
+        closeModal("backtestModal");
+        showToast(`Backtest saved: ${res.filename}`);
+        state.activeTab = "backtest";
+        await loadRuns(res.filename);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Backtest";
+      }
+    });
+
+    $("exploreForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("exSubmitBtn"), errEl = $("exError");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Exploring…`;
+      try {
+        const res = await apiPost("/api/run/explore", {
+          goal: $("exGoal").value.trim(),
+          max_depth: Number($("exDepth").value),
+          branch_factor: Number($("exBranch").value),
+          seed_top: Number($("exSeed").value),
+          provider: $("exProvider").value,
+        });
+        closeModal("exploreModal");
+        showToast(`Explore saved: ${res.filename}`);
+        state.activeTab = "forest";
+        await loadRuns(res.filename);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Spawn Tree Forest";
+      }
+    });
+
+    $("chainForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("chSubmitBtn"), errEl = $("chError");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Running…`;
+      try {
+        const res = await apiPost("/api/run/chain-backtest", {
+          domain: $("chDomain").value,
+          chain_depth: Number($("chDepth").value),
+          branch_factor: Number($("chBranch").value),
+          seed_top: Number($("chSeed").value),
+          prune_threshold: Number($("chPrune").value),
+          provider: $("chProvider").value,
+        });
+        closeModal("chainModal");
+        showToast(`Chain backtest saved: ${res.filename}`);
+        state.activeTab = "lineage";
+        await loadRuns(res.filename);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Chain Backtest";
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal("backtestModal");
+        closeModal("chainModal");
+        closeModal("exploreModal");
+        closeDrawer();
+      }
+    });
+  }
+
+  // ── Init ────────────────────────────────────────────────────────────
+  (async function init() {
+    wireEvents();
+    await Promise.all([loadHealth(), loadDatasets(), loadLineages()]);
+    await loadRuns();
+  })();
+})();
+</script>
+</body>
+</html>

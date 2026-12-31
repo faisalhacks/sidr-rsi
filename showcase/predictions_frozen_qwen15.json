@@ -1,0 +1,167 @@
+{
+  "frozen": {
+    "sha256": "4b12f46b3701aedae4abf44c157231ef7a1061cae879eafaa124ede0e8947be9",
+    "recipe_count": 6,
+    "recipes": [
+      {
+        "recipe_id": "W-01",
+        "title": "Baseline: Qwen2.5-1.5B (untuned base)",
+        "operator": "baseline",
+        "base_key": "base",
+        "source_keys": [],
+        "params": {},
+        "sidr_status": "baseline",
+        "sidr_predicted_rank": 4,
+        "sidr_predicted_score": 4.2,
+        "rationale": "Reference untuned base model to measure true weight-edit gain.",
+        "kill_reason": ""
+      },
+      {
+        "recipe_id": "W-02",
+        "title": "Survivor #1: TIES-Merge (Math-Instruct + R1-Distill, d=0.5, s=0.6)",
+        "operator": "ties",
+        "base_key": "base",
+        "source_keys": [
+          "math_instruct",
+          "r1_distill"
+        ],
+        "params": {
+          "density": 0.5,
+          "scale": 0.6
+        },
+        "sidr_status": "survivor",
+        "sidr_predicted_rank": 1,
+        "sidr_predicted_score": 8.1,
+        "rationale": "Trimmed sign-elected merge of two math-aligned siblings keeps reasoning without inflating variance.",
+        "kill_reason": ""
+      },
+      {
+        "recipe_id": "W-03",
+        "title": "Survivor #2: SLERP (Math-Instruct <-> R1-Distill, t=0.65)",
+        "operator": "slerp",
+        "base_key": "base",
+        "source_keys": [
+          "math_instruct",
+          "r1_distill"
+        ],
+        "params": {
+          "t": 0.65
+        },
+        "sidr_status": "survivor",
+        "sidr_predicted_rank": 2,
+        "sidr_predicted_score": 7.85,
+        "rationale": "Norm-preserving spherical blend leans toward long-CoT RLVR distillation while stabilizing formatting.",
+        "kill_reason": ""
+      },
+      {
+        "recipe_id": "W-04",
+        "title": "Survivor #3: DARE-Merge (Math-Instruct + R1-Distill, p=0.4)",
+        "operator": "dare",
+        "base_key": "base",
+        "source_keys": [
+          "math_instruct",
+          "r1_distill"
+        ],
+        "params": {
+          "drop_rate": 0.4,
+          "scales": [
+            0.4,
+            0.6
+          ],
+          "seed": 42
+        },
+        "sidr_status": "survivor",
+        "sidr_predicted_rank": 3,
+        "sidr_predicted_score": 7.55,
+        "rationale": "Sparse stochastic delta dropout reduces parameter interference between SFT and RLVR-distilled deltas.",
+        "kill_reason": ""
+      },
+      {
+        "recipe_id": "WD-01",
+        "title": "[PRUNED] Overscaled Task Arithmetic (Math + R1 + Coder, lambda=2.2)",
+        "operator": "task_arithmetic",
+        "base_key": "base",
+        "source_keys": [
+          "math_instruct",
+          "r1_distill",
+          "coder_instruct"
+        ],
+        "params": {
+          "scales": [
+            2.2,
+            2.2,
+            1.5
+          ]
+        },
+        "sidr_status": "pruned_dead_end",
+        "sidr_predicted_rank": 6,
+        "sidr_predicted_score": 1.4,
+        "rationale": "",
+        "kill_reason": "Tier-1 norm-blowup veto: combined task vector scale 5.9x destabilizes residual stream & destroys token probabilities."
+      },
+      {
+        "recipe_id": "WD-02",
+        "title": "[PRUNED] Unfiltered Anti-Task Subtraction (base - 1.5*(math - base))",
+        "operator": "task_arithmetic",
+        "base_key": "base",
+        "source_keys": [
+          "math_instruct"
+        ],
+        "params": {
+          "scales": [
+            -1.5
+          ]
+        },
+        "sidr_status": "pruned_dead_end",
+        "sidr_predicted_rank": 5,
+        "sidr_predicted_score": 1.8,
+        "rationale": "",
+        "kill_reason": "Mechanistic veto: negating the math specialization delta pushes representations away from arithmetic competence."
+      }
+    ]
+  },
+  "tier1": [
+    {
+      "recipe_id": "W-01",
+      "operator": "baseline",
+      "relative_norm_shift": 0.0,
+      "verdict": "pass",
+      "finite": true
+    },
+    {
+      "recipe_id": "W-02",
+      "operator": "ties",
+      "relative_norm_shift": 0.1454,
+      "verdict": "pass",
+      "finite": true
+    },
+    {
+      "recipe_id": "W-03",
+      "operator": "slerp",
+      "relative_norm_shift": 0.1488,
+      "verdict": "pass",
+      "finite": true
+    },
+    {
+      "recipe_id": "W-04",
+      "operator": "dare",
+      "relative_norm_shift": 0.1853,
+      "verdict": "pass",
+      "finite": true
+    },
+    {
+      "recipe_id": "WD-01",
+      "operator": "task_arithmetic",
+      "relative_norm_shift": 0.6889,
+      "verdict": "warn_high_shift",
+      "finite": true
+    },
+    {
+      "recipe_id": "WD-02",
+      "operator": "task_arithmetic",
+      "relative_norm_shift": 0.3009,
+      "verdict": "pass",
+      "finite": true
+    }
+  ]
+}

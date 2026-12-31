@@ -1,0 +1,335 @@
+{
+  "run_id": "mws2_20261230_181819_a1d152",
+  "run_type": "modal_weight_showcase_r2",
+  "timestamp": "2026-12-30T18:18:19.844821+00:00",
+  "gpu": "L4",
+  "cap_approved_usd": 2.0,
+  "est_cost_usd": 0.279,
+  "frozen_sha256": "a1d152318937bdfac7712408c9184cb706b3af93c3ec11f201d442ace2ad705b",
+  "models_pinned": {
+    "wrong_base": {
+      "repo_id": "Qwen/Qwen2.5-1.5B",
+      "revision": "8faed761d4",
+      "tie_word_embeddings": true,
+      "eos_token_id": 151643
+    },
+    "true_parent": {
+      "repo_id": "Qwen/Qwen2.5-Math-1.5B",
+      "revision": "4a83ca6e45",
+      "tie_word_embeddings": true,
+      "eos_token_id": 151643
+    },
+    "math_instruct": {
+      "repo_id": "Qwen/Qwen2.5-Math-1.5B-Instruct",
+      "revision": "aafeb0fc6f",
+      "tie_word_embeddings": true,
+      "eos_token_id": 151645
+    },
+    "r1_distill": {
+      "repo_id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+      "revision": "ad9f0ae086",
+      "tie_word_embeddings": false,
+      "eos_token_id": 151643
+    }
+  },
+  "configs": {
+    "wrong_base": {
+      "hidden_size": 1536,
+      "num_hidden_layers": 28,
+      "vocab_size": 151936,
+      "tie_word_embeddings": true,
+      "eos_token_id": 151643,
+      "bos_token_id": 151643
+    },
+    "true_parent": {
+      "hidden_size": 1536,
+      "num_hidden_layers": 28,
+      "vocab_size": 151936,
+      "tie_word_embeddings": true,
+      "eos_token_id": 151643,
+      "bos_token_id": 151643
+    },
+    "math_instruct": {
+      "hidden_size": 1536,
+      "num_hidden_layers": 28,
+      "vocab_size": 151936,
+      "tie_word_embeddings": true,
+      "eos_token_id": 151645,
+      "bos_token_id": 151643
+    },
+    "r1_distill": {
+      "hidden_size": 1536,
+      "num_hidden_layers": 28,
+      "vocab_size": 151936,
+      "tie_word_embeddings": false,
+      "eos_token_id": 151643,
+      "bos_token_id": 151643
+    }
+  },
+  "key_counts": {
+    "wrong_base": 339,
+    "true_parent": 339,
+    "math_instruct": 339,
+    "r1_distill": 339
+  },
+  "real_delta_norms": {
+    "wrong_base_to_math_instruct": 1.0082,
+    "wrong_base_to_r1_distill": 1.0927,
+    "true_parent_to_math_instruct": 0.1986,
+    "true_parent_to_r1_distill": 0.126,
+    "math_instruct_to_r1_distill": 0.2395
+  },
+  "n_items": 100,
+  "total_elapsed_s": 1255.71,
+  "validation_metrics": {
+    "spearman_rho": 0.4505,
+    "spearman_p": 0.310429
+  },
+  "results": [
+    {
+      "recipe_id": "R2-01",
+      "title": "Ceiling: Qwen2.5-Math-1.5B-Instruct (standalone)",
+      "operator": "direct",
+      "sidr_status": "ceiling",
+      "sidr_predicted_rank": 1,
+      "sidr_predicted_score": 8.6,
+      "template_key": "true_parent",
+      "missing_keys": 0,
+      "unexpected_keys": 0,
+      "real_norm_shift": 0.1986,
+      "correct": 85,
+      "n_items": 100,
+      "exact_match_pct": 85.0,
+      "answer_parse_pct": 100.0,
+      "hit_max_tokens_pct": 100.0,
+      "total_gen_tokens": 51200,
+      "elapsed_s": 111.67,
+      "samples": [
+        {
+          "idx": 0,
+          "gold": "18",
+          "pred": "18",
+          "ok": true,
+          "excerpt": " Let's break down the problem step by step.\n\n1. Determine the total number of eggs laid by the ducks each day.\n   Janet's ducks lay 16 eggs per day.\n\n2. Calcula"
+        },
+        {
+          "idx": 1,
+          "gold": "3",
+          "pred": "3",
+          "ok": true,
+          "excerpt": " The problem states that aboxed{blue fiber} takes 2 bolts. It also says that the white fiber takes half as much as the blue fiber. Therefore, the white fiber ta"
+        }
+      ]
+    },
+    {
+      "recipe_id": "R2-02",
+      "title": "Ceiling: DeepSeek-R1-Distill-Qwen-1.5B (standalone, tie=False native)",
+      "operator": "direct",
+      "sidr_status": "ceiling",
+      "sidr_predicted_rank": 2,
+      "sidr_predicted_score": 8.2,
+      "template_key": "r1_distill",
+      "missing_keys": 0,
+      "unexpected_keys": 0,
+      "real_norm_shift": 0.126,
+      "correct": 47,
+      "n_items": 100,
+      "exact_match_pct": 47.0,
+      "answer_parse_pct": 100.0,
+      "hit_max_tokens_pct": 96.0,
+      "total_gen_tokens": 50793,
+      "elapsed_s": 104.37,
+      "samples": [
+        {
+          "idx": 0,
+          "gold": "18",
+          "pred": "18",
+          "ok": true,
+          "excerpt": " Step 1: Determine the number of eggs Janet\u2019s ducks lay per day. Step 2: Subtract the number of eggs Janet eats for breakfast and the number of eggs she bakes f"
+        },
+        {
+          "idx": 1,
+          "gold": "3",
+          "pred": "3",
+          "ok": true,
+          "excerpt": " Let me think step by step.\n\nFirst, I need to figure out how many blue fiber bolts are needed for the robe. The problem says the robe takes 2 bolts of blue fibe"
+        }
+      ]
+    },
+    {
+      "recipe_id": "R2-03",
+      "title": "True Parent Baseline: Qwen2.5-Math-1.5B",
+      "operator": "baseline",
+      "sidr_status": "baseline",
+      "sidr_predicted_rank": 6,
+      "sidr_predicted_score": 5.0,
+      "template_key": "true_parent",
+      "missing_keys": 0,
+      "unexpected_keys": 0,
+      "real_norm_shift": 0.0,
+      "correct": 71,
+      "n_items": 100,
+      "exact_match_pct": 71.0,
+      "answer_parse_pct": 99.0,
+      "hit_max_tokens_pct": 8.0,
+      "total_gen_tokens": 21749,
+      "elapsed_s": 98.33,
+      "samples": [
+        {
+          "idx": 0,
+          "gold": "18",
+          "pred": "14",
+          "ok": false,
+          "excerpt": " To solve this problem, we need to follow these steps:\n\n1. Calculate the total number of eggs laid by the ducks per day.\n2. Subtract the number of eggs Janet ea"
+        },
+        {
+          "idx": 1,
+          "gold": "3",
+          "pred": "3",
+          "ok": true,
+          "excerpt": " ####\nTo solve the problem step by step, let's break it down:\n\n1. Determine the amount of white fiber needed.\n2. Calculate the total amount of fiber needed.\n\nSt"
+        }
+      ]
+    },
+    {
+      "recipe_id": "R2-04",
+      "title": "Survivor #1: Aligned SLERP (Math-Instruct <-> R1-Distill, t=0.25)",
+      "operator": "slerp",
+      "sidr_status": "survivor",
+      "sidr_predicted_rank": 3,
+      "sidr_predicted_score": 7.9,
+      "template_key": "true_parent",
+      "missing_keys": 0,
+      "unexpected_keys": 0,
+      "real_norm_shift": 0.1512,
+      "correct": 86,
+      "n_items": 100,
+      "exact_match_pct": 86.0,
+      "answer_parse_pct": 100.0,
+      "hit_max_tokens_pct": 98.0,
+      "total_gen_tokens": 50575,
+      "elapsed_s": 132.33,
+      "samples": [
+        {
+          "idx": 0,
+          "gold": "18",
+          "pred": "18",
+          "ok": true,
+          "excerpt": " Let's break down the problem step by step.\n\n1. Calculate the total number of eggs laid by the ducks per day:\n   \\[\n   16 \\text{ eggs/day}\n   \\]\n\n2. Determine t"
+        },
+        {
+          "idx": 1,
+          "gold": "3",
+          "pred": "3",
+          "ok": true,
+          "excerpt": " Let's break down the problem step by step.\n\n1. Determine the amount of blue fiber needed:\n   The problem states that the robe takes 2 bolts of blue fiber.\n\n2. "
+        }
+      ]
+    },
+    {
+      "recipe_id": "R2-05",
+      "title": "Survivor #2: True-Parent Convex Task Arithmetic (0.7*Math + 0.3*R1)",
+      "operator": "task_arithmetic",
+      "sidr_status": "survivor",
+      "sidr_predicted_rank": 4,
+      "sidr_predicted_score": 7.7,
+      "template_key": "true_parent",
+      "missing_keys": 0,
+      "unexpected_keys": 0,
+      "real_norm_shift": 0.1481,
+      "correct": 86,
+      "n_items": 100,
+      "exact_match_pct": 86.0,
+      "answer_parse_pct": 100.0,
+      "hit_max_tokens_pct": 95.0,
+      "total_gen_tokens": 50369,
+      "elapsed_s": 129.63,
+      "samples": [
+        {
+          "idx": 0,
+          "gold": "18",
+          "pred": "18",
+          "ok": true,
+          "excerpt": " Let's break down the problem step by step.\n\n1. Calculate the total number of eggs laid by the ducks per day:\n   \\[\n   16 \\text{ eggs/day}\n   \\]\n\n2. Determine t"
+        },
+        {
+          "idx": 1,
+          "gold": "3",
+          "pred": "3",
+          "ok": true,
+          "excerpt": " Let's break down the problem step by step.\n\n1. Determine the amount of blue fiber needed:\n   The problem states that the robe takes 2 bolts of blue fiber.\n\n2. "
+        }
+      ]
+    },
+    {
+      "recipe_id": "R2-06",
+      "title": "Survivor #3: True-Parent Gentle TIES (d=0.5, s=0.35)",
+      "operator": "ties",
+      "sidr_status": "survivor",
+      "sidr_predicted_rank": 5,
+      "sidr_predicted_score": 7.3,
+      "template_key": "true_parent",
+      "missing_keys": 0,
+      "unexpected_keys": 0,
+      "real_norm_shift": 0.0696,
+      "correct": 80,
+      "n_items": 100,
+      "exact_match_pct": 80.0,
+      "answer_parse_pct": 100.0,
+      "hit_max_tokens_pct": 7.0,
+      "total_gen_tokens": 28863,
+      "elapsed_s": 267.42,
+      "samples": [
+        {
+          "idx": 0,
+          "gold": "18",
+          "pred": "18",
+          "ok": true,
+          "excerpt": " To determine how much Janet makes every day at the farmers' market, we need to follow these steps:\n\n1. Calculate the total number of eggs laid per day.\n2. Dete"
+        },
+        {
+          "idx": 1,
+          "gold": "3",
+          "pred": "3",
+          "ok": true,
+          "excerpt": " Let's break down the problem step by step.\n\n1. Determine the amount of white fiber needed.\n   - The problem states that the robe takes half the amount of white"
+        }
+      ]
+    },
+    {
+      "recipe_id": "R2-D1",
+      "title": "[PRUNED CONTROL] Wrong-Parent TIES (Qwen2.5-1.5B, d=0.5, s=0.6, unaligned)",
+      "operator": "ties",
+      "sidr_status": "pruned_dead_end",
+      "sidr_predicted_rank": 7,
+      "sidr_predicted_score": 1.5,
+      "template_key": "true_parent",
+      "missing_keys": 0,
+      "unexpected_keys": 0,
+      "real_norm_shift": 0.6216,
+      "correct": 2,
+      "n_items": 100,
+      "exact_match_pct": 2.0,
+      "answer_parse_pct": 80.0,
+      "hit_max_tokens_pct": 95.0,
+      "total_gen_tokens": 48671,
+      "elapsed_s": 284.22,
+      "samples": [
+        {
+          "idx": 0,
+          "gold": "18",
+          "pred": "3",
+          "ok": false,
+          "excerpt": " please solve the problem step by step. put your final numeric answer after the solution.\nStep 1: how many ducks does she have to sell each day to make money at"
+        },
+        {
+          "idx": 1,
+          "gold": "3",
+          "pred": "3",
+          "ok": true,
+          "excerpt": " 2+1=3."
+        }
+      ]
+    }
+  ]
+}
